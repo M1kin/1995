@@ -1,6 +1,6 @@
 # Zport Lite
 
-一个**普通的 LLM 网页工具**：纯前端、零依赖、单文件，自己填 API 就能聊。从 Zport AI Agent 精简而来，砍掉了 Agent 循环、工具调用、Canvas 可视化、资料库、备份、开屏动画等复杂功能。
+一个**普通的 LLM 网页工具**：纯前端、零依赖、单文件，自己填 API 就能聊。从 Zport AI Agent 精简而来，砍掉了 Agent 循环、工具调用、链路可视化、资料库、备份等复杂功能，**但保留原版视觉风格**：二次元开屏主视觉、等比舞台与樱花粒子、青紫渐变配色、发光边框、Canvas 氛围网格。
 
 **PC 与安卓通用**——同一个网页，电脑浏览器直接开，手机浏览器「添加到主屏」即可像 App 一样使用（带 PWA manifest 与图标）。
 
@@ -42,6 +42,8 @@
 | `index.html` | 工具本体（HTML + CSS + JS 单文件） |
 | `manifest.webmanifest` | PWA 配置 |
 | `icon.svg` | 应用图标 |
+| `assets/zport-logo.png` | 原版二次元 Logo |
+| `assets/zport-splash.png` | 原版 9:16 开屏主视觉 |
 | `store.html` | GitHub 镜像商店（查 Release、自动测速加速下载） |
 
 ## 开源
