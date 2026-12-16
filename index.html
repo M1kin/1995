@@ -4,158 +4,414 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0d1117">
-<title>Zport · Android</title>
-<meta name="description" content="Zport Android（Kotlin + Jetpack Compose），无 WebView、无 Web 资源桥接。">
+<meta name="description" content="Zport Lite：开源、纯前端的 LLM 网页工具。自填 API，PC 与安卓浏览器通用。">
+<title>Zport Lite · 开源 LLM 网页工具</title>
+<link rel="icon" href="./icon.svg">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.svg">
 <style>
-:root{--bg:#f6f8fa;--fg:#1f2328;--muted:#656d76;--line:#d8dee4;--card:#fff;--accent:#5b5bd6;--accent2:#8957e5;--chip:#eaeef2;--code:#f0f2f5}
-@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;--card:#161b22;--accent:#a5a5ff;--accent2:#d2a8ff;--chip:#21262d;--code:#161b22}}
+:root{--bg:#f6f8fa;--fg:#1f2328;--muted:#656d76;--line:#d8dee4;--card:#fff;--soft:#eaeef2;--accent:#5b5bd6;--accent2:#8957e5;--user:#5b5bd6;--userfg:#fff;--danger:#cf222e;--shadow:0 8px 30px rgba(0,0,0,.10)}
+html[data-theme="dark"]{--bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;--card:#161b22;--soft:#21262d;--accent:#a5a5ff;--accent2:#d2a8ff;--user:#5b5bd6;--userfg:#fff;--shadow:0 8px 30px rgba(0,0,0,.4)}
+@media (prefers-color-scheme:dark){html:not([data-theme="light"]){--bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;--card:#161b22;--soft:#21262d;--accent:#a5a5ff;--accent2:#d2a8ff;--user:#5b5bd6;--userfg:#fff;--shadow:0 8px 30px rgba(0,0,0,.4)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
-.wrap{max-width:760px;margin:0 auto;padding:18px 16px calc(56px + env(safe-area-inset-bottom))}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","WenQuanYi Micro Hei","Microsoft YaHei",sans-serif;overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:active{opacity:.75}
 a{color:var(--accent);text-decoration:none}
-.top{display:flex;align-items:center;gap:10px;margin-bottom:26px}
-.mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;flex:none}
-.brand{font-size:16px;font-weight:700;line-height:1.2}
-.brand span{display:block;font-weight:400;font-size:11px;color:var(--muted)}
-.top .gh{margin-left:auto;font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 12px;white-space:nowrap}
-.hero{background:linear-gradient(150deg,var(--card),var(--chip));border:1px solid var(--line);border-radius:20px;padding:26px 20px;margin-bottom:14px}
-.hero h1{font-size:26px;line-height:1.35;margin:0 0 10px;letter-spacing:-.3px}
-.hero p{margin:0 0 16px;color:var(--muted);font-size:14px}
-.badges{display:flex;flex-wrap:wrap;gap:6px}
-.badge{font-size:11px;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
-.badge.hi{border-color:var(--accent);color:var(--accent)}
-.cta{display:flex;gap:8px;margin-top:18px}
-.cta a{flex:1;text-align:center;background:var(--accent);color:#fff;border-radius:10px;padding:11px 8px;font-size:13px;font-weight:600}
-.cta a.ghost{background:var(--chip);color:var(--fg);border:1px solid var(--line)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
-h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
-h2::before{content:'';width:3px;height:14px;border-radius:2px;background:var(--accent)}
-.status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;margin-bottom:6px}
-.dot{width:8px;height:8px;border-radius:50%;background:#d29922;flex:none}
-.sub{color:var(--muted);font-size:12px;margin:0 0 12px}
-.sha{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;color:var(--muted);background:var(--code);border:1px solid var(--line);border-radius:8px;padding:9px 10px;word-break:break-all;display:flex;gap:8px;align-items:center}
-.sha span{flex:1}
-.sha button{background:var(--chip);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:11px;flex:none}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.feat{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px}
-.feat .ic{font-size:17px;margin-bottom:4px}
-.feat b{display:block;font-size:13px;margin-bottom:3px}
-.feat p{margin:0;font-size:12px;color:var(--muted);line-height:1.6}
-@media(max-width:380px){.grid{grid-template-columns:1fr}}
-dl{margin:0;font-size:13px}
-dl>div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px dashed var(--line)}
-dl>div:last-child{border-bottom:0}
-dt{color:var(--muted);flex:none}
-dd{margin:0;text-align:right;word-break:break-all;font-variant-numeric:tabular-nums}
-pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:13px;overflow-x:auto;font-size:12px;line-height:1.7;margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-pre .c{color:var(--muted)}
-details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:14px}
-summary{font-size:14px;font-weight:600;cursor:pointer}
-.map{margin-top:12px;font-size:12px}
-.map div{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line)}
-.map div:last-child{border-bottom:0}
-.map .w{flex:1;color:var(--muted);word-break:break-all}
-.map .a{flex:1;text-align:right;font-weight:600;word-break:break-all}
-.note{font-size:12px;color:var(--muted);line-height:1.85;margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
-.note b{color:var(--fg)}
-.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--fg);color:var(--bg);font-size:12px;border-radius:999px;padding:8px 16px;opacity:0;transition:.2s;pointer-events:none;z-index:9}
-.toast.on{opacity:1}
+.app{display:flex;height:100%;height:100dvh}
+
+/* 侧栏 */
+.side{width:250px;flex:none;background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 14px) 10px calc(env(safe-area-inset-bottom) + 12px);z-index:30}
+.logo{display:flex;align-items:center;gap:9px;padding:0 6px 14px}
+.logo i{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;color:#fff;font-style:normal;font-weight:800;font-size:17px;flex:none}
+.logo b{font-size:15px;line-height:1.2;display:block}
+.logo span{font-size:11px;color:var(--muted);font-weight:400}
+.new{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--accent);color:#fff;border-radius:10px;padding:10px;font-size:13px;font-weight:600;margin-bottom:12px}
+.list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.item{display:flex;align-items:center;gap:6px;padding:9px 8px;border-radius:9px;font-size:13px;color:var(--muted);cursor:pointer;margin-bottom:2px}
+.item .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item.on{background:var(--soft);color:var(--fg);font-weight:600}
+.item .x{opacity:0;font-size:15px;padding:0 2px;flex:none}
+.item:hover .x,.item.on .x{opacity:.6}
+.sfoot{border-top:1px solid var(--line);padding-top:10px;font-size:11px;color:var(--muted);line-height:1.8}
+.sfoot a{font-weight:600}
+.star{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:8px;font-size:12px;font-weight:600;margin-bottom:8px}
+
+/* 主区 */
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.bar{height:calc(env(safe-area-inset-top) + 52px);padding:env(safe-area-inset-top) 12px 0;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);background:var(--card);flex:none}
+.bar h1{font-size:15px;margin:0;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar h1 small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.ico{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--muted);flex:none}
+.ico:hover{background:var(--soft);color:var(--fg)}
+.menu{display:none}
+.promo{display:flex;align-items:center;gap:8px;background:linear-gradient(90deg,var(--soft),var(--card));border-bottom:1px solid var(--line);padding:8px 12px;font-size:12px;color:var(--muted);flex:none}
+.promo b{color:var(--fg)}
+.promo a{font-weight:700;white-space:nowrap}
+.promo .cl{margin-left:auto;font-size:15px;color:var(--muted);padding:0 2px}
+
+.msg{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 14px 8px;scroll-behavior:smooth}
+.inner{max-width:760px;margin:0 auto}
+.row{display:flex;gap:9px;margin-bottom:16px;align-items:flex-start}
+.av{width:28px;height:28px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.av.u{background:var(--soft);color:var(--muted)}
+.av.a{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+.bub{max-width:100%;min-width:0;border-radius:13px;padding:10px 13px;font-size:14px;line-height:1.75;word-break:break-word}
+.row.u .bub{background:var(--user);color:var(--userfg);border-bottom-right-radius:4px}
+.row.a .bub{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.bub p{margin:0 0 8px}.bub p:last-child{margin-bottom:0}
+.bub pre{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow-x:auto;font-size:12px;line-height:1.6;margin:8px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.bub code{background:var(--soft);border-radius:4px;padding:1px 5px;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.bub pre code{background:none;padding:0}
+.bub ul,.bub ol{margin:6px 0;padding-left:20px}
+.bub h3,.bub h4{font-size:14px;margin:10px 0 4px}
+.bub .cp{display:block;margin-top:8px;font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:3px 8px}
+.cur{display:inline-block;width:7px;height:15px;background:var(--accent);vertical-align:-3px;animation:bl .8s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+.empty{max-width:760px;margin:auto;text-align:center;padding:30px 10px;color:var(--muted)}
+.empty .big{width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:flex;align-items:center;justify-content:center;font-size:29px;font-weight:800;margin:0 auto 16px}
+.empty h2{font-size:20px;color:var(--fg);margin:0 0 8px}
+.empty p{font-size:13px;margin:0 0 20px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;text-align:left}
+.tip{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px;font-size:12px;color:var(--fg)}
+.tip:hover{border-color:var(--accent)}
+.tip b{display:block;font-size:12px;margin-bottom:3px}
+.tip span{color:var(--muted);font-size:11px}
+
+/* 输入区 */
+.inp{border-top:1px solid var(--line);background:var(--card);padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);flex:none}
+.inbox{max-width:760px;margin:0 auto;display:flex;align-items:flex-end;gap:8px}
+textarea{flex:1;min-width:0;resize:none;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:150px;min-height:42px;outline:none;font-size:14px;line-height:1.5}
+textarea:focus{border-color:var(--accent)}
+.send{width:42px;height:42px;border-radius:12px;background:var(--accent);color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center;flex:none}
+.send.stop{background:var(--danger)}
+.hint{max-width:760px;margin:6px auto 0;font-size:11px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
+.hint a{font-weight:600}
+
+/* 设置抽屉 */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:none}
+.mask.on{display:block}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(400px,100%);background:var(--card);border-left:1px solid var(--line);z-index:61;transform:translateX(102%);transition:transform .22s;display:flex;flex-direction:column;box-shadow:var(--shadow)}
+.panel.on{transform:none}
+.phead{display:flex;align-items:center;padding:calc(env(safe-area-inset-top) + 12px) 14px 12px;border-bottom:1px solid var(--line);font-weight:700;font-size:15px;gap:8px}
+.phead span{flex:1}
+.pbody{flex:1;overflow-y:auto;padding:14px 16px calc(env(safe-area-inset-bottom) + 20px)}
+label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px}
+label b{color:var(--fg)}
+input[type=text],input[type=password],input[type=number],select,textarea.f{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px;font-size:13px;outline:none}
+input:focus,select:focus,textarea.f:focus{border-color:var(--accent)}
+textarea.f{resize:vertical;min-height:64px;line-height:1.5}
+.two{display:flex;gap:8px}.two>*{flex:1;min-width:0}
+.keywrap{position:relative}.keywrap input{padding-right:52px}
+.keywrap button{position:absolute;right:5px;top:5px;font-size:11px;color:var(--muted);background:var(--soft);border-radius:6px;padding:4px 7px}
+.chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:14px 0;color:var(--fg)}
+.chk input{width:17px;height:17px;accent-color:var(--accent)}
+.btn{width:100%;background:var(--accent);color:#fff;border-radius:10px;padding:11px;font-weight:600;font-size:14px;margin-top:16px}
+.btn.ghost{background:var(--soft);color:var(--fg);margin-top:8px}
+.btn.warn{background:transparent;color:var(--danger);border:1px solid var(--line);font-weight:500}
+.sec{font-size:12px;font-weight:700;color:var(--accent);margin:22px 0 0;padding-top:14px;border-top:1px solid var(--line)}
+.about{font-size:12px;color:var(--muted);line-height:1.9}
+.about b{color:var(--fg)}
+.toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%) translateY(10px);background:var(--fg);color:var(--bg);font-size:12px;border-radius:999px;padding:9px 16px;opacity:0;transition:.2s;pointer-events:none;z-index:99;white-space:nowrap;max-width:90vw;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.mobile-show{display:none}
+
+@media(max-width:760px){
+  .side{position:fixed;top:0;bottom:0;left:0;transform:translateX(-102%);transition:transform .22s;box-shadow:var(--shadow);width:min(280px,84vw)}
+  .side.on{transform:none}
+  .menu{display:flex}
+  .bar h1{font-size:14px}
+  .msg{padding:14px 11px 6px}
+  .bub{font-size:14px;padding:9px 11px}
+  .mobile-show{display:flex}
+}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <div class="mark">Z</div>
-    <div class="brand">Zport<span>Android · v0.5.1</span></div>
-    <a class="gh" href="https://github.com/M1kin/zport-android" target="_blank" rel="noopener">GitHub ↗</a>
-  </div>
-
-  <div class="hero">
-    <h1>把 Zport 带进<br>原生 Android</h1>
-    <p>Zport 0.5.1 的 Android 原生工程。Kotlin + Jetpack Compose，无 WebView、无 Web 资源桥接。</p>
-    <div class="badges">
-      <span class="badge hi">Kotlin</span><span class="badge">Jetpack Compose</span>
-      <span class="badge">无 WebView</span><span class="badge">minSdk 26</span>
-      <span class="badge">targetSdk 35</span><span class="badge">OkHttp</span>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="logo"><i>Z</i><div><b>Zport Lite</b><span>开源 LLM 网页工具</span></div></div>
+    <button class="new" id="newChat">＋ 新建对话</button>
+    <div class="list" id="list"></div>
+    <div class="sfoot">
+      <a class="star" href="https://github.com/M1kin/1995" target="_blank" rel="noopener">★ 在 GitHub 点个 Star</a>
+      <div>纯前端 · 数据只存本机<br><a href="./store.html">镜像商店</a> · <a href="https://github.com/M1kin/1995" target="_blank" rel="noopener">源码 MIT</a></div>
     </div>
-    <div class="cta">
-      <a href="#build">如何构建</a>
-      <a class="ghost" href="store.html">镜像商店 →</a>
+  </aside>
+
+  <main class="main">
+    <div class="bar">
+      <button class="ico menu" id="menuBtn" aria-label="会话列表">☰</button>
+      <h1 id="title">新对话<small id="modelTag">未配置模型</small></h1>
+      <button class="ico" id="themeBtn" title="切换主题">◐</button>
+      <button class="ico" id="setBtn" title="设置">⚙</button>
     </div>
-  </div>
 
-  <div class="card">
-    <div class="status"><span class="dot"></span> 内部 debug 构建 · 尚未公开发布</div>
-    <p class="sub">当前只有 debug APK，源码仓库为私有且暂无 Release，公开访客无法直接下载。发布后这里会换成正式下载入口。</p>
-    <div class="sha"><span id="sha">SHA256 f792aca106d169a4734a209795bf64840a8c142aebda1289226238cbb76af544</span><button onclick="cp()">复制</button></div>
-  </div>
-
-  <h2>它做了什么</h2>
-  <div class="grid">
-    <div class="feat"><div class="ic">⚡</div><b>原生装配层</b><p>MainActivity + AppViewModel 承接原 Web 的装配逻辑，Splash、Viz 全用 Compose 重写。</p></div>
-    <div class="feat"><div class="ic">🤖</div><b>Agent + 11 个工具</b><p>Agent.kt 调度 Tools.kt，对应 Web 版 agent.js / tools.js 的完整能力。</p></div>
-    <div class="feat"><div class="ic">🌐</div><b>网络直连</b><p>OkHttp 直连第三方 API，不存在浏览器 CORS 限制；本地 Ollama / 后端代理可走 http。</p></div>
-    <div class="feat"><div class="ic">🔎</div><b>搜索与多模型</b><p>WebSearch、Models、Providers 拆成独立模块，搜索 Key 随 config.json 放在 assets。</p></div>
-    <div class="feat"><div class="ic">📊</div><b>Canvas 可视化</b><p>ui/Viz.kt 用 Compose Canvas 接替原 renderer.js 的渲染工作。</p></div>
-    <div class="feat"><div class="ic">🗂</div><b>本地资料库</b><p>内存缓存同步读 + 文件 KV 异步防抖落盘，对齐 IndexedDB zport/kv 语义；失败回退 SharedPreferences。</p></div>
-    <div class="feat"><div class="ic">📦</div><b>备份导入导出</b><p>系统文件选择器（SAF），Zip 支持 store 与 deflate，另有 Docs、StCard、KvStore 模块。</p></div>
-    <div class="feat"><div class="ic">🔑</div><b>本机密钥存储</b><p>API Key 明文存 SharedPreferences，与 Web 版 localStorage 一致，已通过备份规则排除云备份。</p></div>
-  </div>
-
-  <div class="card" style="margin-top:14px">
-    <h2>技术规格</h2>
-    <dl>
-      <div><dt>包名</dt><dd>com.zport.app</dd></div>
-      <div><dt>版本</dt><dd>0.5.1（versionCode 501）</dd></div>
-      <div><dt>系统要求</dt><dd>Android 8.0+ / minSdk 26</dd></div>
-      <div><dt>编译目标</dt><dd>SDK 35 · platform 15</dd></div>
-      <div><dt>主要语言</dt><dd>Kotlin</dd></div>
-      <div><dt>权限</dt><dd>INTERNET · ACCESS_NETWORK_STATE</dd></div>
-      <div><dt>debug APK</dt><dd>约 19.9 MiB（20,821,125 B）</dd></div>
-      <div><dt>构建工具</dt><dd>Gradle 8.9 · JDK 17</dd></div>
-      <div><dt>许可</dt><dd>未声明</dd></div>
-    </dl>
-  </div>
-
-  <div class="card" id="build">
-    <h2>本地构建</h2>
-    <p class="sub">Android Studio Ladybug+ / JDK 17 / Android SDK 35。首次构建需联网下载 Gradle 8.9 与依赖。</p>
-    <pre><span class="c"># 用 Android Studio 打开本目录，或：</span>
-./gradlew assembleDebug</pre>
-    <p class="sub" style="margin:10px 0 0">JVM 单元测试位于 <code>app/src/test/java/...</code>，对应 Web 版 <code>tests/*.test.js</code>。</p>
-  </div>
-
-  <details>
-    <summary>Web → Android 模块对应表</summary>
-    <div class="map">
-      <div><span class="w">index.html / viewport.js / splash.js</span><span class="a">MainActivity · ui/Splash.kt</span></div>
-      <div><span class="w">js/app.js 装配层</span><span class="a">AppViewModel · ZportApp.kt</span></div>
-      <div><span class="w">config.json / js/config.js</span><span class="a">assets/config.json · core/Config.kt</span></div>
-      <div><span class="w">js/api.js</span><span class="a">net/AIClient.kt</span></div>
-      <div><span class="w">js/agent.js · js/tools.js</span><span class="a">agent/Agent.kt · agent/Tools.kt</span></div>
-      <div><span class="w">js/state.js</span><span class="a">viewmodel/SessionState.kt</span></div>
-      <div><span class="w">js/idb.js · js/docs.js</span><span class="a">core/KvStore.kt · core/Docs.kt</span></div>
-      <div><span class="w">js/zip.js · js/stcard.js</span><span class="a">core/Zip.kt · core/StCard.kt</span></div>
-      <div><span class="w">js/search.js / models.js / providers.js</span><span class="a">net/WebSearch.kt · core/Models.kt · core/Providers.kt</span></div>
-      <div><span class="w">js/renderer.js</span><span class="a">ui/Viz.kt（Compose Canvas）</span></div>
-      <div><span class="w">js/ui/* · views/* · controllers/*</span><span class="a">ui/* + AppViewModel 动作分发</span></div>
+    <div class="promo" id="promo">
+      <span>🎉 <b>开源免费</b>，纯前端不上传数据 · 源码在 <a href="https://github.com/M1kin/1995" target="_blank" rel="noopener">M1kin/1995 ★</a></span>
+      <button class="cl" id="promoClose" aria-label="关闭">×</button>
     </div>
-  </details>
 
-  <div class="note">
-    <b>关于本页</b>：静态项目主页，托管于 GitHub Pages，不存储、不分发任何安装包；源码仓库当前为私有，右上角链接需登录访问。<br>
-    <b>完整性</b>：上方 SHA256 来自 debug APK 构建信息，走第三方节点下载后建议核对文件摘要。<br>
-    <b>相关</b>：<a href="store.html">GitHub 镜像商店</a> 可查 Release、测速并加速下载公开资源。
-  </div>
+    <div class="msg" id="msg"><div class="inner" id="inner"></div></div>
+
+    <div class="inp">
+      <div class="inbox">
+        <textarea id="input" rows="1" placeholder="发消息…（Enter 发送，Shift+Enter 换行）"></textarea>
+        <button class="send" id="send" aria-label="发送">➤</button>
+      </div>
+      <div class="hint"><span id="status">请先点 ⚙ 填接口地址和 API Key</span><a href="https://github.com/M1kin/1995" target="_blank" rel="noopener">GitHub ↗</a></div>
+    </div>
+  </main>
 </div>
-<div class="toast" id="toast">已复制 SHA256</div>
+
+<div class="mask" id="mask"></div>
+<section class="panel" id="panel" aria-label="设置">
+  <div class="phead"><span>设置</span><button class="ico" id="panelClose">✕</button></div>
+  <div class="pbody">
+    <div class="sec">接口</div>
+    <label>供应商预设</label>
+    <select id="f_preset"></select>
+    <label>接口地址 <b>Base URL</b></label>
+    <input type="text" id="f_baseUrl" placeholder="https://api.openai.com/v1" spellcheck="false">
+    <label>请求路径</label>
+    <input type="text" id="f_path" value="/chat/completions" spellcheck="false">
+    <label>API Key <b>（只存本机浏览器）</b></label>
+    <div class="keywrap"><input type="password" id="f_apiKey" placeholder="sk-…" spellcheck="false" autocomplete="off"><button id="eye" type="button">显示</button></div>
+    <div class="two" style="margin-top:12px">
+      <div><label>模型名</label><input type="text" id="f_model" placeholder="gpt-4o-mini" spellcheck="false"></div>
+      <div style="display:flex;align-items:flex-end"><button class="btn ghost" id="getModels" style="margin:0;padding:9px 6px">获取模型</button></div>
+    </div>
+    <div id="modelsBox"></div>
+
+    <div class="sec">对话参数</div>
+    <label>系统提示</label>
+    <textarea class="f" id="f_system" placeholder="你是一个有用的助手。"></textarea>
+    <div class="two">
+      <div><label>温度</label><input type="number" id="f_temperature" step="0.1" min="0" max="2" value="0.7"></div>
+      <div><label>最大 tokens</label><input type="number" id="f_maxTokens" min="1" value="2048"></div>
+    </div>
+    <label>超时（毫秒）</label>
+    <input type="number" id="f_timeoutMs" min="1000" step="1000" value="60000">
+    <label class="chk"><input type="checkbox" id="f_stream" checked> 流式输出（SSE）</label>
+
+    <button class="btn" id="save">保存设置</button>
+    <button class="btn ghost" id="share">复制本站链接（分享）</button>
+
+    <div class="sec">关于</div>
+    <div class="about">
+      <b>Zport Lite</b> —— 从 Zport AI Agent 精简而来的普通 LLM 网页工具。<br>
+      纯前端、零依赖、单文件，兼容 OpenAI Chat Completions 格式的接口（OpenAI / DeepSeek / 月之暗面 / 智谱 / Ollama / 自建代理均可）。<br>
+      PC 与安卓浏览器通用；手机浏览器「添加到主屏」即可像 App 一样打开。<br>
+      开源：<a href="https://github.com/M1kin/1995" target="_blank" rel="noopener">github.com/M1kin/1995</a> · MIT 协议。<br>
+      <b>隐私</b>：API Key 与对话只存本机 localStorage，请求由你的浏览器直连你填的接口，不经过本站服务器。<br>
+      <b>注意</b>：第三方接口需允许浏览器跨域（CORS）才能直连；Ollama 等本地 http 地址在 HTTPS 页面下可能被浏览器拦截。<br>
+      相关：<a href="./store.html">GitHub 镜像商店</a>（查 Release、自动测速加速下载）。
+    </div>
+    <button class="btn warn" id="wipe">清空全部本机数据</button>
+    <div style="height:16px"></div>
+  </div>
+</section>
+<div class="toast" id="toast"></div>
+
 <script>
-function cp(){
-  const t=document.getElementById('sha').textContent.replace(/^SHA256\s*/,'');
-  navigator.clipboard?.writeText(t).then(()=>{
-    const e=document.getElementById('toast'); e.classList.add('on'); setTimeout(()=>e.classList.remove('on'),1800);
+/* ============ 预设供应商 ============ */
+const PRESETS=[
+ {id:'openai',label:'OpenAI',base:'https://api.openai.com/v1',model:'gpt-4o-mini'},
+ {id:'deepseek',label:'DeepSeek 深度求索',base:'https://api.deepseek.com',model:'deepseek-chat'},
+ {id:'moonshot',label:'Moonshot 月之暗面',base:'https://api.moonshot.cn/v1',model:'moonshot-v1-8k'},
+ {id:'zhipu',label:'智谱 GLM',base:'https://open.bigmodel.cn/api/paas/v4',model:'glm-4-flash'},
+ {id:'ollama',label:'Ollama 本地',base:'http://localhost:11434/v1',model:'qwen2.5'},
+ {id:'custom',label:'自定义 / 后端代理',base:'',model:''}
+];
+const DEF={preset:'custom',baseUrl:'',path:'/chat/completions',apiKey:'',model:'',system:'你是一个有用的助手，回答简洁清晰。',temperature:0.7,maxTokens:2048,timeoutMs:60000,stream:true};
+const K={set:'zlit.settings',chats:'zlit.chats',cur:'zlit.cur',promo:'zlit.promo',theme:'zlit.theme'};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rd(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}}
+function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('本机存储写入失败')}}
+let cfg=Object.assign({},DEF,rd(K.set,{}));
+let chats=rd(K.chats,[]), cur=rd(K.cur,null), busy=false, ctrl=null;
+
+/* ============ 轻量 Markdown（先转义，防注入） ============ */
+function md(src){
+  const blocks=[];
+  let s=String(src||'').replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g,(_,lang,code)=>{
+    blocks.push('<pre><code>'+esc(code.replace(/\n$/,''))+'</code></pre>');return '\u0000B'+(blocks.length-1)+'\u0000';
+  });
+  s=esc(s);
+  s=s.replace(/`([^`\n]+)`/g,'<code>$1</code>');
+  s=s.replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>');
+  s=s.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g,'<em>$1</em>');
+  s=s.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  s=s.replace(/^#{1,4}\s+(.+)$/gm,'<h4>$1</h4>');
+  s=s.replace(/^[-*]\s+(.+)$/gm,'<li>$1</li>').replace(/(<li>[\s\S]*?<\/li>)(?:\n(?=<li>)|$)/g,'<ul>$1</ul>');
+  s=s.replace(/\u0000B(\d+)\u0000/g,(_,i)=>blocks[+i]);
+  s=s.split(/\n{2,}/).map(p=>/^<(pre|ul|h4)/.test(p.trim())?p:'<p>'+p.replace(/\n/g,'<br>')+'</p>').join('');
+  return s;
+}
+
+/* ============ 会话 ============ */
+function curChat(){return chats.find(c=>c.id===cur)||null}
+function ensureChat(){
+  if(!cur||!curChat()){
+    const c={id:String(Date.now()),title:'新对话',messages:[],updated:Date.now()};
+    chats.unshift(c);cur=c.id;wr(K.chats,chats);wr(K.cur,cur);
+  }
+  return curChat();
+}
+function saveChats(){const c=curChat();if(c)c.updated=Date.now();chats.sort((a,b)=>b.updated-a.updated);wr(K.chats,chats);renderList()}
+function renderList(){
+  $('#list').innerHTML=chats.map(c=>`<div class="item ${c.id===cur?'on':''}" data-id="${esc(c.id)}"><span class="t">${esc(c.title||'新对话')}</span><button class="x" data-del="${esc(c.id)}" aria-label="删除">×</button></div>`).join('')||'<div style="font-size:12px;color:var(--muted);padding:10px">还没有对话</div>';
+  $('#list').querySelectorAll('.item').forEach(el=>el.onclick=e=>{
+    if(e.target.dataset.del){const id=e.target.dataset.del;chats=chats.filter(c=>c.id!==id);if(cur===id)cur=chats[0]?.id||null;wr(K.chats,chats);wr(K.cur,cur);renderList();renderMsg();return}
+    cur=el.dataset.id;wr(K.cur,cur);renderList();renderMsg();closeSide();
   });
 }
+function renderMsg(){
+  const c=curChat();$('#title').textContent=c?.title||'新对话';
+  const ok=cfg.baseUrl&&cfg.model;
+  $('#modelTag').textContent=ok?cfg.model+(cfg.stream?' · 流式':' · 非流式'):'未配置模型';
+  $('#status').textContent=ok?'模型 '+cfg.model+' 已就绪': '请先点 ⚙ 填接口地址和 API Key';
+  if(!c||!c.messages.length){
+    $('#inner').innerHTML=`<div class="empty"><div class="big">Z</div><h2>一个普通的 LLM 网页工具</h2>
+      <p>填好接口地址和 API Key 就能聊 · 数据只存本机<br>PC 与安卓通用，可「添加到主屏」</p>
+      <div class="tips">
+        <button class="tip" data-q="用三句话解释什么是大语言模型"><b>💡 快速开始</b><span>用三句话解释什么是大语言模型</span></button>
+        <button class="tip" data-q="帮我把这段话改得更简洁："><b>✍️ 文字润色</b><span>帮我把这段话改得更简洁：</span></button>
+        <button class="tip" data-q="写一个 Python 读取 CSV 并统计行数的小例子"><b>🧩 写代码</b><span>写一个 Python 读取 CSV 的例子</span></button>
+      </div></div>`;
+    $('#inner').querySelectorAll('.tip').forEach(b=>b.onclick=()=>{$('#input').value=b.dataset.q;autoSize();$('#input').focus()});
+    return;
+  }
+  $('#inner').innerHTML=c.messages.map((m,i)=> bubble(m.role,m.content,i)).join('');
+  $('#msg').scrollTop=$('#msg').scrollHeight;
+}
+function bubble(role,text,i){
+  const u=role==='user';
+  return `<div class="row ${u?'u':'a'}"><div class="av ${u?'u':'a'}">${u?'你':'Z'}</div><div class="bub">${u?esc(text).replace(/\n/g,'<br>'):md(text)}${!u&&text?`<button class="cp" data-cp="${i}">复制</button>`:''}</div></div>`;
+}
+function appendDelta(text,done){
+  const c=curChat();if(!c)return;
+  let last=c.messages[c.messages.length-1];
+  if(!last||last.role!=='assistant'||last._done){last={role:'assistant',content:'',_done:false};c.messages.push(last)}
+  last.content+=text;if(done){last._done=true;delete last._done}
+  const rows=$('#inner').querySelectorAll('.row.a');const el=rows[rows.length-1];
+  if(el){el.querySelector('.bub').innerHTML=md(last.content)+(done?`<button class="cp" data-cp="${c.messages.length-1}">复制</button>`:'<span class="cur"></span>')}
+  else renderMsg();
+  $('#msg').scrollTop=$('#msg').scrollHeight;
+}
+
+/* ============ 请求 ============ */
+function joinUrl(){const b=String(cfg.baseUrl||'').replace(/\/+$/,''),p=String(cfg.path||'/chat/completions');return b+(p.startsWith('/')?p:'/'+p)}
+async function send(){
+  if(busy){stop();return}
+  const text=$('#input').value.trim();if(!text)return;
+  if(!cfg.baseUrl||!cfg.model){openPanel();toast('先在设置里填接口地址和模型名');return}
+  const c=ensureChat();
+  if(c.messages.length===0)c.title=text.slice(0,18)||'新对话';
+  c.messages.push({role:'user',content:text});saveChats();renderMsg();
+  $('#input').value='';autoSize();
+  const msgs=[];
+  if(cfg.system)msgs.push({role:'system',content:cfg.system});
+  const hist=c.messages.slice(0,-1).slice(-20);
+  msgs.push(...hist.map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content})));
+  const body={model:cfg.model,messages:msgs,temperature:Number(cfg.temperature)||0,max_tokens:Number(cfg.maxTokens)||2048,stream:!!cfg.stream};
+  busy=true;ctrl=new AbortController();setBusy(true);
+  const timer=setTimeout(()=>ctrl.abort('timeout'),Number(cfg.timeoutMs)||60000);
+  try{
+    const res=await fetch(joinUrl(),{method:'POST',headers:{'Content-Type':'application/json',...(cfg.apiKey?{Authorization:'Bearer '+cfg.apiKey}:{})},body:JSON.stringify(body),signal:ctrl.signal});
+    if(!res.ok){const d=(await res.text()).slice(0,300);throw new Error('HTTP '+res.status+' '+res.statusText+(d?' · '+d:''))}
+    let full='';
+    if(cfg.stream&&res.body){
+      const reader=res.body.getReader(),dec=new TextDecoder();let buf='';
+      while(true){
+        const {done,value}=await reader.read();if(done)break;
+        buf+=dec.decode(value,{stream:true});let idx;
+        while((idx=buf.indexOf('\n'))>=0){const line=buf.slice(0,idx).trim();buf=buf.slice(idx+1);handle(line)}
+      }
+      buf+=dec.decode();if(buf.trim())handle(buf.trim());
+      function handle(line){
+        if(!line.startsWith('data:'))return;const p=line.slice(5).trim();if(!p||p==='[DONE]')return;
+        let o;try{o=JSON.parse(p)}catch{return}
+        if(o.error)throw new Error(o.error.message||'流式返回错误');
+        const ch=o.choices?.[0];const t=ch?.delta?.content??ch?.message?.content??o.text??'';
+        if(t){full+=t;appendDelta(t,false)}
+      }
+    }else{
+      const d=await res.json();full=d?.choices?.[0]?.message?.content??d?.content??'';
+      if(!full)throw new Error('接口没有返回内容');
+      appendDelta(full,false);
+    }
+    appendDelta('',true);
+    c.messages[c.messages.length-1].content=full;saveChats();renderMsg();
+  }catch(e){
+    if(ctrl?.signal.aborted&&ctrl.signal.reason!=='timeout'){toast('已停止');const c2=curChat();if(c2&&c2.messages.at(-1)?.role==='assistant'&&!c2.messages.at(-1).content)c2.messages.pop()}
+    else toast(e.name==='AbortError'?'请求超时':(/Failed to fetch|NetworkError/i.test(e.message)?'请求失败：检查地址、网络与 CORS':e.message));
+    const c3=curChat();if(c3&&c3.messages.at(-1)?.role==='assistant'){saveChats();renderMsg()}
+  }finally{clearTimeout(timer);busy=false;ctrl=null;setBusy(false)}
+}
+function stop(){if(ctrl)ctrl.abort('user')}
+function setBusy(b){const s=$('#send');s.textContent=b?'■':'➤';s.classList.toggle('stop',b);$('#status').textContent=b?'生成中… 点 ■ 可停止':(cfg.baseUrl&&cfg.model?'模型 '+cfg.model+' 已就绪':'请先点 ⚙ 填接口地址和 API Key')}
+function autoSize(){const t=$('#input');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,150)+'px'}
+
+/* ============ 设置面板 ============ */
+function fill(){
+  $('#f_preset').innerHTML=PRESETS.map(p=>`<option value="${p.id}">${esc(p.label)}</option>`).join('');
+  $('#f_preset').value=cfg.preset||'custom';
+  for(const id of ['baseUrl','path','apiKey','model','system','temperature','maxTokens','timeoutMs'])$('#f_'+id).value=cfg[id]??DEF[id];
+  $('#f_stream').checked=!!cfg.stream;
+}
+function collect(){
+  const o={preset:$('#f_preset').value};
+  for(const id of ['baseUrl','path','apiKey','model','system']){
+    o[id]=$('#f_'+id).value.trim();
+  }
+  for(const id of ['temperature','maxTokens','timeoutMs'])o[id]=Number($('#f_'+id).value);
+  o.stream=$('#f_stream').checked;return o;
+}
+function openPanel(){fill();$('#panel').classList.add('on');$('#mask').classList.add('on')}
+function closePanel(){$('#panel').classList.remove('on');$('#mask').classList.remove('on')}
+function openSide(){$('#side').classList.add('on');$('#mask').classList.add('on')}
+function closeSide(){$('#side').classList.remove('on');$('#mask').classList.remove('on')}
+function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2200)}
+
+$('#f_preset').onchange=()=>{const p=PRESETS.find(x=>x.id===$('#f_preset').value);if(p){$('#f_baseUrl').value=p.base;if(p.model&&!$('#f_model').value)$('#f_model').value=p.model}};
+$('#eye').onclick=()=>{const i=$('#f_apiKey');i.type=i.type==='password'?'text':'password';$('#eye').textContent=i.type==='password'?'显示':'隐藏'};
+$('#save').onclick=()=>{cfg=Object.assign({},DEF,collect());wr(K.set,cfg);renderMsg();closePanel();toast('设置已保存到本机')};
+$('#getModels').onclick=async()=>{
+  const o=collect();if(!o.baseUrl){toast('先填接口地址');return}
+  toast('正在拉取 /models …');
+  try{
+    const u=o.baseUrl.replace(/\/+$/,'')+'/models';
+    const r=await fetch(u,{headers:{'Content-Type':'application/json',...(o.apiKey?{Authorization:'Bearer '+o.apiKey}:{})}});
+    if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();
+    const ids=(d.data||d.models||[]).map(x=>typeof x==='string'?x:(x.id||x.name)).filter(Boolean);
+    if(!ids.length){toast('没读到模型');return}
+    $('#modelsBox').innerHTML='<label>点选模型（共 '+ids.length+' 个）</label><div style="display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow:auto">'+ids.slice(0,60).map(i=>`<button class="btn ghost" style="width:auto;margin:0;padding:4px 8px;font-size:11px" data-m="${esc(i)}">${esc(i)}</button>`).join('')+'</div>';
+    $('#modelsBox').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{$('#f_model').value=b.dataset.m;toast('已选 '+b.dataset.m)});
+  }catch(e){toast(/Failed to fetch/i.test(e.message)?'拉取失败：检查地址、Key 与 CORS':e.message)}
+};
+$('#share').onclick=()=>{const u=location.href.split('?')[0];navigator.clipboard?.writeText(u).then(()=>toast('链接已复制，分享给别人吧'),()=>toast(u))};
+$('#wipe').onclick=()=>{if(!confirm('清空本机全部会话与设置？不可恢复'))return;for(const k of Object.values(K))localStorage.removeItem(k);cfg=Object.assign({},DEF);chats=[];cur=null;renderList();renderMsg();fill();toast('已清空')};
+
+/* ============ 事件绑定 ============ */
+$('#send').onclick=send;
+$('#input').oninput=autoSize;
+$('#input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}};
+$('#newChat').onclick=()=>{cur=null;ensureChat();renderList();renderMsg();closeSide();$('#input').focus()};
+$('#menuBtn').onclick=openSide;
+$('#setBtn').onclick=openPanel;
+$('#panelClose').onclick=closePanel;
+$('#mask').onclick=()=>{closePanel();closeSide()};
+$('#promoClose').onclick=()=>{wr(K.promo,1);$('#promo').style.display='none'};
+$('#themeBtn').onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');const n=cur==='dark'?'light':'dark';document.documentElement.dataset.theme=n;wr(K.theme,n)};
+$('#inner').addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(!b)return;const c=curChat();const t=c?.messages[+b.dataset.cp]?.content||'';navigator.clipboard?.writeText(t).then(()=>toast('已复制'),()=>toast('复制失败'))});
+
+const t=rd(K.theme,null);if(t)document.documentElement.dataset.theme=t;
+if(rd(K.promo,0))$('#promo').style.display='none';
+renderList();renderMsg();fill();
 </script>
 </body>
 </html>
