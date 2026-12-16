@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>你的名字 · 个人主页</title>
+<style>
+:root{--bg:#fafafa;--fg:#1f2328;--muted:#656d76;--line:#d8dee4;--card:#fff;--accent:#0969da}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#8b949e;--line:#30363d;--card:#161b22;--accent:#58a6ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.75 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:680px;margin:0 auto;padding:48px 20px 64px}
+h1{font-size:28px;margin:0 0 6px}
+.tag{color:var(--muted);margin:0 0 28px}
+.bio{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+h2{font-size:18px;margin:34px 0 14px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.item{padding:14px 0;border-bottom:1px dashed var(--line)}
+.item:last-child{border-bottom:0}
+.item strong{color:var(--accent)}
+.item span{display:block;color:var(--muted);font-size:14px;margin-top:2px}
+.links a{display:inline-block;margin:0 16px 8px 0;color:var(--accent);text-decoration:none}
+footer{margin-top:48px;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>你的名字</h1>
+  <p class="tag">一句话介绍自己 · 城市 / 职业 / 在做什么</p>
+
+  <div class="bio">写两三句关于自己：擅长什么、最近在忙什么、想和什么样的人交流。</div>
+
+  <h2>项目 / 作品</h2>
+  <div class="item"><strong>项目一</strong><span>一句话说明它解决什么问题 · 用到的技术栈</span></div>
+  <div class="item"><strong>项目二</strong><span>同上，换成你真实的项目名和简介</span></div>
+  <div class="item"><strong>项目三</strong><span>项目多了就继续往下加，删掉多余的也行</span></div>
+
+  <h2>联系</h2>
+  <div class="links">
+    <a href="mailto:you@example.com">邮箱</a>
+    <a href="https://github.com/你的用户名">GitHub</a>
+  </div>
+
+  <footer>© 2026 你的名字 · Built with GitHub Pages</footer>
+</div>
+</body>
+</html>
