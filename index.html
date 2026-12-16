@@ -130,7 +130,8 @@ textarea.f{resize:vertical;min-height:64px;line-height:1.5}
 .mobile-show{display:none}
 
 /* ===== 开屏：沿用 Zport 原版视觉（等比舞台 + 樱花 + 二次元主视觉） ===== */
-.splash{position:fixed;inset:0;width:100%;height:100vh;height:var(--app-h,100dvh);z-index:9999;overflow:hidden;background:#060d1e;opacity:1;transition:opacity .55s ease,visibility .55s ease}
+.splash{position:fixed;inset:0;width:100%;height:100vh;height:var(--app-h,100dvh);z-index:9999;overflow:hidden;background:#060d1e;opacity:1;transition:opacity .55s ease,visibility .55s ease;animation:sp-auto-leave .55s ease 3.4s forwards}
+@keyframes sp-auto-leave{to{opacity:0;visibility:hidden;pointer-events:none}}
 .splash.leaving{opacity:0;visibility:hidden;pointer-events:none}
 .splash.gone{display:none}
 .splash-bg{position:absolute;inset:0;background-image:url("./assets/zport-splash.png");background-repeat:no-repeat;background-position:center 46%;background-size:cover;transform:scale(1.04);animation:sp-bg-in 2.8s ease-out both}
@@ -160,7 +161,8 @@ textarea.f{resize:vertical;min-height:64px;line-height:1.5}
 .splash-foot{position:absolute;left:50%;bottom:0;transform:translateX(-50%) scale(var(--sp-scale,1));transform-origin:center bottom;width:390px;padding:0 44px 46px;animation:sp-fade-only .7s .25s both}
 @keyframes sp-fade-only{from{opacity:0}to{opacity:1}}
 .splash-progress{height:2px;border-radius:2px;background:rgba(94,234,212,.16);overflow:hidden}
-.splash-progress i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#818cf8,#5eead4);box-shadow:0 0 10px rgba(94,234,212,.8);transition:width .18s linear}
+.splash-progress i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#818cf8,#5eead4);box-shadow:0 0 10px rgba(94,234,212,.8);transition:width .18s linear;animation:sp-bar 1.8s ease-out .2s forwards}
+@keyframes sp-bar{to{width:100%}}
 .splash-footrow{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
 .splash-footrow span{font-size:11px;letter-spacing:.12em;color:rgba(230,237,247,.55)}
 .splash-footrow button{background:transparent;border:1px solid rgba(94,234,212,.32);color:#5eead4;font:11px/1 system-ui,sans-serif;letter-spacing:.1em;padding:6px 12px;border-radius:999px;cursor:pointer}
@@ -290,6 +292,56 @@ textarea.f{resize:vertical;min-height:64px;line-height:1.5}
 <div class="toast" id="toast"></div>
 
 <script>
+/* ============ 开屏：最先执行，独立于后续任何逻辑 ============ */
+(function splash(){
+  const sp=document.getElementById('splash'),bar=document.getElementById('splashBar'),hint=document.getElementById('splashHint');
+  if(!sp)return;
+  if(/[?&]nosplash=1/.test(location.search)){sp.className='splash gone';return}
+  let raf=0,tick=0,done=false;
+  function leave(){
+    if(done)return;done=true;
+    try{cancelAnimationFrame(raf);clearInterval(tick)}catch(e){}
+    sp.classList.add('leaving');
+    setTimeout(()=>sp.classList.add('gone'),600);
+  }
+  const skip=document.getElementById('splashSkip');
+  if(skip)skip.addEventListener('click',e=>{e.stopPropagation();leave()});
+  sp.addEventListener('click',leave);
+  setTimeout(leave,2600);setTimeout(leave,4200);
+  try{
+    function scale(){document.documentElement.style.setProperty('--sp-scale',Math.min(innerWidth/390,innerHeight/844))}
+    scale();window.addEventListener('resize',scale);
+    const cv=document.getElementById('sakura'),ctx=cv&&cv.getContext('2d');
+    if(ctx){
+      let W,H,pts=[];
+      function init(){
+        W=cv.width=innerWidth;H=cv.height=innerHeight;
+        pts=Array.from({length:Math.min(46,Math.round(W*H/26000))},()=>({
+          x:Math.random()*W,y:Math.random()*H,r:1.5+Math.random()*2.6,
+          vx:-.25+Math.random()*.7,vy:.25+Math.random()*.65,a:.2+Math.random()*.5,
+          ph:Math.random()*6.28
+        }));
+      }
+      function frame(){
+        ctx.clearRect(0,0,W,H);
+        for(const p of pts){
+          p.x+=p.vx+Math.sin(p.ph+=.012)*.35;p.y+=p.vy;
+          if(p.y>H+10){p.y=-10;p.x=Math.random()*W}
+          if(p.x<-10)p.x=W+10;if(p.x>W+10)p.x=-10;
+          ctx.beginPath();ctx.ellipse(p.x,p.y,p.r,p.r*.6,p.ph,0,6.283);
+          ctx.fillStyle='rgba(255,183,197,'+p.a+')';ctx.fill();
+        }
+        raf=requestAnimationFrame(frame);
+      }
+      init();frame();window.addEventListener('resize',init);
+    }
+    let v=0;tick=setInterval(()=>{
+      v=Math.min(100,v+7+Math.random()*11);if(bar)bar.style.width=v+'%';
+      if(v>=100){clearInterval(tick);if(hint)hint.textContent='准备就绪 ✿';setTimeout(leave,260)}
+    },130);
+  }catch(e){leave()}
+})();
+
 /* ============ 预设供应商 ============ */
 const PRESETS=[
  {id:'openai',label:'OpenAI',base:'https://api.openai.com/v1',model:'gpt-4o-mini'},
@@ -305,8 +357,10 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rd(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}}
 function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('本机存储写入失败')}}
-let cfg=Object.assign({},DEF,rd(K.set,{}));
+const _s=rd(K.set,{});
+let cfg=Object.assign({},DEF,(_s&&typeof _s==='object'&&!Array.isArray(_s))?_s:{});
 let chats=rd(K.chats,[]), cur=rd(K.cur,null), busy=false, ctrl=null;
+if(!Array.isArray(chats))chats=[];
 
 /* ============ 轻量 Markdown（先转义，防注入） ============ */
 function md(src){
@@ -482,46 +536,8 @@ $('#themeBtn').onclick=()=>{const cur=document.documentElement.dataset.theme||'d
 $('#inner').addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(!b)return;const c=curChat();const t=c?.messages[+b.dataset.cp]?.content||'';navigator.clipboard?.writeText(t).then(()=>toast('已复制'),()=>toast('复制失败'))});
 const t=rd(K.theme,null);if(t)document.documentElement.dataset.theme=t;
 if(rd(K.promo,0))$('#promo').style.display='none';
-renderList();renderMsg();fill();
-
-/* ============ 开屏：等比舞台 + 樱花 + 进度条（纯视觉，不承载功能） ============ */
-(function splash(){
-  const sp=$('#splash'),bar=$('#splashBar'),hint=$('#splashHint');
-  if(/[?&]nosplash=1/.test(location.search)){sp.className='splash gone';return}
-  function scale(){document.documentElement.style.setProperty('--sp-scale',Math.min(innerWidth/390,innerHeight/844))}
-  scale();addEventListener('resize',scale);
-  const cv=$('#sakura'),ctx=cv.getContext('2d');let W,H,pts=[],raf=0;
-  function init(){
-    W=cv.width=innerWidth;H=cv.height=innerHeight;
-    pts=Array.from({length:Math.min(46,Math.round(W*H/26000))},()=>({
-      x:Math.random()*W,y:Math.random()*H,r:1.5+Math.random()*2.6,
-      vx:-.25+Math.random()*.7,vy:.25+Math.random()*.65,a:.2+Math.random()*.5,
-      ph:Math.random()*6.28
-    }));
-  }
-  function frame(){
-    ctx.clearRect(0,0,W,H);
-    for(const p of pts){
-      p.x+=p.vx+Math.sin(p.ph+=.012)*.35;p.y+=p.vy;
-      if(p.y>H+10){p.y=-10;p.x=Math.random()*W}
-      if(p.x<-10)p.x=W+10;if(p.x>W+10)p.x=-10;
-      ctx.beginPath();ctx.ellipse(p.x,p.y,p.r,p.r*.6,p.ph,0,6.283);
-      ctx.fillStyle='rgba(255,183,197,'+p.a+')';ctx.fill();
-    }
-    raf=requestAnimationFrame(frame);
-  }
-  init();frame();addEventListener('resize',init);
-  let v=0;const tick=setInterval(()=>{
-    v=Math.min(100,v+7+Math.random()*11);bar.style.width=v+'%';
-    if(v>=100){clearInterval(tick);hint.textContent='准备就绪 ✿';setTimeout(leave,340)}
-  },130);
-  function leave(){
-    cancelAnimationFrame(raf);clearInterval(tick);
-    sp.classList.add('leaving');setTimeout(()=>sp.classList.add('gone'),600);
-  }
-  $('#splashSkip').onclick=leave;
-  setTimeout(leave,4200);
-})();
+try{renderList();renderMsg();fill()}
+catch(e){console.error('[init]',e);document.getElementById('inner').innerHTML='<div class="empty"><p>界面初始化失败，请点 ⚙ →「清空全部本机数据」后刷新</p></div>'}
 
 /* ============ 氛围 Canvas：细网格 + 缓慢浮动光点（纯装饰） ============ */
 (function ambient(){
