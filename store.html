@@ -79,6 +79,21 @@ a{color:var(--accent)}
     <p class="hint" style="margin:10px 0 0">点任意一行可手动切换；「超时」不代表永久失效。</p>
   </div>
 
+  <div class="card">
+    <h2>任意链接加速 <span class="hint" id="viaHint">经 自动</span></h2>
+    <div class="row"><input id="link" placeholder="粘贴 GitHub 资源链接或 git clone 命令" autocomplete="off" spellcheck="false"></div>
+    <div class="chips" id="linktpl"></div>
+    <div class="sha" id="preview" style="margin:10px 0 0;min-height:28px">等待输入…</div>
+    <div class="acts" style="margin-top:10px">
+      <button onclick="openLink()">打开</button>
+      <button onclick="copyLink()">复制链接</button>
+    </div>
+    <div class="acts" style="margin-top:8px">
+      <button class="ghost" style="flex:1" onclick="copyClone()">复制 git clone 命令</button>
+    </div>
+    <p class="hint" style="margin:10px 0 0">支持 raw、Release 资产、仓库 zip、clone 命令；仓库网页、登录态、Issues 等交互不在转发范围内。</p>
+  </div>
+
   <div id="err"></div>
   <div id="out"><div class="empty">输入仓库名，点「查 Release」开始</div></div>
 
@@ -152,6 +167,7 @@ function renderMirrors(){
   $('#mirrors').querySelectorAll('.mrow').forEach(el=>el.onclick=()=>{ sel=el.dataset.id; renderMirrors(); renderAssets(); });
   const best = rank.filter(x=>x.ok)[0];
   $('#probeHint').textContent = best ? '自动选中 '+best.id+' · '+best.mbps.toFixed(1)+' Mbps' : (rank.length?'均超时，可手动选或走官方':'浏览器实时探测中…');
+  renderPreview();
 }
 
 async function reprobe(){
@@ -198,6 +214,58 @@ function targetOf(enc){
 window.dl = enc => { const a=document.createElement('a'); a.href=targetOf(enc); a.target='_blank'; a.rel='noopener'; document.body.appendChild(a); a.click(); a.remove(); };
 window.copy = enc => { const t=targetOf(enc); navigator.clipboard?.writeText(t).then(()=>toast('已复制加速链接'),()=>toast(t)); };
 function toast(s){ const e=$('#err'); e.innerHTML='<div class="err" style="border-left-color:var(--accent);color:var(--accent)">'+esc(s)+'</div>'; setTimeout(()=>e.innerHTML='',2200); }
+
+/* ---- 任意链接：规范化 → 套当前镜像 → 预览 / 打开 / 复制 ---- */
+function normalize(v){
+  v = v.trim().replace(/^["']|["']$/g,'');
+  let clone = false;
+  if(/^git\s+clone\s+/i.test(v)){ clone = true; v = v.replace(/^git\s+clone\s+/i,'').trim(); }
+  if(clone) v = v.split(/\s+/)[0];           // 丢掉 --depth 等参数
+  if(/^github\.com\//i.test(v)) v = 'https://' + v;
+  // github.com/.../blob/... 转成 raw 直链，否则节点不会当文件转发
+  v = v.replace(/^https:\/\/github\.com\/([\w.\-]+)\/([\w.\-]+)\/blob\//i,
+                'https://raw.githubusercontent.com/$1/$2/');
+  return {url:v, clone};
+}
+function isWeb(u){
+  return /^https:\/\/github\.com\//i.test(u) &&
+    !/^https:\/\/github\.com\/[\w.\-]+\/[\w.\-]+\/(?:releases\/download|archive|releases\/tag|commit|raw|wiki)/i.test(u);
+}
+function buildLink(){
+  const raw = $('#link').value.trim();
+  if(!raw) return {text:'等待输入…', url:'', via:'', warn:''};
+  const n = normalize(raw);
+  const p = currentPrefix();
+  const via = p ? (MIRRORS.find(m=>m.url===p)||{}).id||'镜像' : '官方直链';
+  if(!/^https:\/\//i.test(n.url)) return {text:n.url, url:'', via, warn:'不是有效的 https 链接，只能转发 http(s) 资源'};
+  const out = p + n.url;
+  const warn = isWeb(n.url) ? '这是网页/交互链接，镜像只转发文件资源，打开可能失败' : '';
+  return {text:(n.clone?'git clone ':'')+out, url:out, via, warn};
+}
+function renderPreview(){
+  const b = buildLink();
+  $('#viaHint').textContent = b.via ? '经 '+b.via : '经 自动';
+  $('#preview').textContent = b.text + (b.warn?'\n⚠ '+b.warn:'');
+  $('#preview').style.whiteSpace = 'pre-wrap';
+}
+window.openLink = () => { const b=buildLink(); if(!b.url){ toast('先粘贴一个链接'); return; } window.open(b.url,'_blank','noopener'); };
+window.copyLink = () => { const b=buildLink(); if(!b.url){ toast('先粘贴一个链接'); return; } navigator.clipboard?.writeText(b.url).then(()=>toast('已复制加速链接'),()=>toast(b.url)); };
+window.copyClone = () => { const b=buildLink(); if(!b.url){ toast('先粘贴一个链接'); return; } const c='git clone '+b.url; navigator.clipboard?.writeText(c).then(()=>toast('已复制 clone 命令'),()=>toast(c)); };
+
+const LINKTPL = [
+  {label:'仓库 zip (main)', get:r=>r?`https://github.com/${r}/archive/refs/heads/main.zip`:''},
+  {label:'README raw',      get:r=>r?`https://raw.githubusercontent.com/${r}/main/README.md`:''},
+  {label:'首个 Release 资产',get:()=>{const a=(curAssets[0]||{}).assets||[]; return a.length?a[0].url:'';}},
+  {label:'clone 命令',       get:r=>r?`git clone https://github.com/${r}.git`:''}
+];
+$('#linktpl').innerHTML = LINKTPL.map((t,i)=>`<span class="chip" data-i="${i}">${esc(t.label)}</span>`).join('');
+$('#linktpl').querySelectorAll('.chip').forEach(el=>el.onclick=()=>{
+  const r = parseRepo($('#repo').value);
+  const v = LINKTPL[+el.dataset.i].get(r);
+  if(!v){ toast('先查一个有 Release 的仓库'); return; }
+  $('#link').value = v; renderPreview();
+});
+$('#link').oninput = renderPreview;
 
 async function load(){
   const repo = parseRepo($('#repo').value);
