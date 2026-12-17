@@ -28,6 +28,21 @@
 
 浏览器菜单 →「添加到主屏 / 安装应用」。`manifest.webmanifest` 会让页面以独立窗口打开。
 
+## ⚠️ 连不上？先看跨域
+
+官方 LLM API（OpenAI / DeepSeek / 月之暗面 / 智谱）**故意不给浏览器发 CORS 头**，带 `Content-Type: application/json` 和 `Authorization` 的请求会先触发 OPTIONS 预检并被拦下。表现就是：「获取模型」失败、消息发不出去、curl 正常但浏览器不行。这是纯前端工具的固有边界，不是本站故障，也不是 Key 填错。[citation:7][citation:10]
+
+**解法：把「接口地址」换成允许跨域的代理。** 仓库里的 `proxy-worker.js` 可直接粘到 Cloudflare Workers 免费部署：
+
+1. Cloudflare 控制台 → Workers 和 Pages → 创建 Worker，粘贴 `proxy-worker.js`，部署，得到 `https://xxx.workers.dev`
+2. 按需改文件顶部的 `UPSTREAM`（默认 `https://api.openai.com/v1`）
+3. 回到 Zport Lite 设置：接口地址填 `https://xxx.workers.dev`，请求路径 `/chat/completions`，模型列表路径 `/models`
+4. 填 API Key 与模型名 → 保存 → 用「测试连接」确认两项都 ✓
+
+也可以把 Key 只写在 Worker 的 `INJECT_KEY` 里（前端留空），避免密钥出现在浏览器中。其他方案：自建 Nginx / 后端反代、使用明确支持 CORS 的中转服务。
+
+**「获取模型」不是必须步骤**，模型名可以手动填。设置里新增的「测试连接」会分别探测 GET 模型列表与 POST 对话，失败时给出具体原因（跨域预检 / 401 / 404 / 混合内容 / 超时）。
+
 ## 隐私与限制
 
 - 请求由**你的浏览器直连你填的接口**，不经过本站服务器；API Key 与对话明文存本机 localStorage，不上传。
@@ -44,6 +59,7 @@
 | `icon.svg` | 应用图标 |
 | `assets/zport-logo.png` | 原版二次元 Logo |
 | `assets/zport-splash.png` | 原版 9:16 开屏主视觉 |
+| `proxy-worker.js` | 配套 CORS 代理（Cloudflare Workers，解决官方 API 不允许浏览器直连） |
 | `store.html` | GitHub 镜像商店（查 Release、自动测速加速下载） |
 
 ## 开源
