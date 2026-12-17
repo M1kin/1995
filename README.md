@@ -36,3 +36,13 @@
 
 本地手动部署：`export EDGEONE_API_TOKEN=... && ./deploy.sh`（需 Node.js 18+）。
 
+
+
+## 用 /api 同源通道（EdgeOne Pages）
+
+Git 集成的项目会自动识别 `edge-functions/`（新版）或 `functions/`（旧版）目录，文件即路由：
+
+- `api/chat/completions/index.js` → `/api/chat/completions`
+- `api/models/index.js` → `/api/models`
+
+在 EdgeOne 控制台项目设置里配 `BASE_URL` / `API_KEY` / `MODEL` 三个环境变量，**改完要重新部署一次**。网页右抽屉点预设「本站点通道」，② 钥匙留空、③ 填模型名即可。钥匙只在控制台，不进浏览器、不进导出包。
