@@ -246,24 +246,42 @@ textarea.f{resize:vertical;min-height:64px;line-height:1.5}
 <section class="panel" id="panel" aria-label="设置">
   <div class="phead"><span>设置</span><button class="ico" id="panelClose">✕</button></div>
   <div class="pbody">
-    <div class="sec">接口</div>
-    <label>供应商预设</label>
-    <select id="f_preset"></select>
-    <label>接口地址 <b>Base URL</b></label>
-    <input type="text" id="f_baseUrl" placeholder="https://api.openai.com/v1" spellcheck="false">
-    <label>请求路径</label>
-    <input type="text" id="f_path" value="/chat/completions" spellcheck="false">
-    <label>模型列表路径（获取模型用）</label>
-    <input type="text" id="f_modelsPath" value="/models" spellcheck="false">
-    <label>API Key <b>（只存本机浏览器）</b></label>
-    <div class="keywrap"><input type="password" id="f_apiKey" placeholder="sk-…" spellcheck="false" autocomplete="off"><button id="eye" type="button">显示</button></div>
-    <div class="two" style="margin-top:12px">
-      <div><label>模型名</label><input type="text" id="f_model" placeholder="gpt-4o-mini" spellcheck="false"></div>
-      <div style="display:flex;align-items:flex-end"><button class="btn ghost" id="getModels" style="margin:0;padding:9px 6px">获取模型</button></div>
+    <div class="sec">运行方式</div>
+    <label>选一个</label>
+    <select id="f_mode">
+      <option value="github">GitHub 桥接（不用部署，推荐）</option>
+      <option value="direct">直连接口（需允许 CORS 的地址）</option>
+    </select>
+    <div id="ghBox">
+      <label>GitHub 访问令牌 <b>（仅此仓库 Contents 读写）</b></label>
+      <div class="keywrap"><input type="password" id="f_ghToken" placeholder="github_pat_…" spellcheck="false" autocomplete="off"><button id="eye2" type="button">显示</button></div>
+      <label>仓库</label>
+      <input type="text" id="f_ghRepo" value="M1kin/1995" spellcheck="false">
+      <div style="font-size:11px;color:var(--muted);line-height:1.7;margin-top:8px">
+        浏览器把请求写到仓库 <code>requests/</code>，GitHub Actions 用 Secret 里的 Key 调模型，结果写回 <code>responses/</code>，页面轮询取回。<br>
+        首次回复约 10–60 秒（等 Actions 排队）。
+      </div>
     </div>
-    <div id="modelsBox"></div>
+
+    <div class="sec" id="apiSec">接口（仅直连模式）</div>
+    <div id="apiBox">
+      <label>供应商预设</label>
+      <select id="f_preset"></select>
+      <label>接口地址 <b>Base URL</b></label>
+      <input type="text" id="f_baseUrl" placeholder="https://api.openai.com/v1" spellcheck="false">
+      <label>请求路径</label>
+      <input type="text" id="f_path" value="/chat/completions" spellcheck="false">
+      <label>模型列表路径（获取模型用）</label>
+      <input type="text" id="f_modelsPath" value="/models" spellcheck="false">
+      <label>API Key <b>（只存本机浏览器）</b></label>
+      <div class="keywrap"><input type="password" id="f_apiKey" placeholder="sk-…" spellcheck="false" autocomplete="off"><button id="eye" type="button">显示</button></div>
+      <div style="margin-top:12px"><button class="btn ghost" id="getModels" style="margin:0">获取模型</button></div>
+      <div id="modelsBox"></div>
+    </div>
 
     <div class="sec">对话参数</div>
+    <label>模型名</label>
+    <input type="text" id="f_model" placeholder="gpt-4o-mini / deepseek-chat …" spellcheck="false">
     <label>系统提示</label>
     <textarea class="f" id="f_system" placeholder="你是一个有用的助手。"></textarea>
     <div class="two">
@@ -279,11 +297,13 @@ textarea.f{resize:vertical;min-height:64px;line-height:1.5}
     <div id="diag" style="font-size:12px;line-height:1.7;color:var(--muted);margin-top:10px"></div>
     <button class="btn ghost" id="share">复制本站链接（分享）</button>
 
-    <div class="sec">连不上？多半是跨域</div>
+    <div class="sec">GitHub 桥接：只在 GitHub 网页上做三件事</div>
     <div class="about">
-      官方 API（OpenAI / DeepSeek / 月之暗面 / 智谱）<b>故意不允许浏览器直连</b>，会拦掉 OPTIONS 预检，所以「获取模型」和发消息一起失败。这不是 Key 错、也不是本站挂了。<br>
-      <b>解法</b>：把 Base URL 填成一个允许跨域的<b>代理地址</b>（自建 Cloudflare Worker / 后端反代 / 支持 CORS 的中转），由代理去转发官方接口。仓库里的 <code>proxy-worker.js</code> 可直接复制到 Cloudflare Workers 免费部署，部署后把它的地址填到上面的「接口地址」即可。<br>
-      模型名可以手动填，<b>「获取模型」不是必须步骤</b>；填好接口地址 + 模型名 → 保存 → 就能发消息。
+      官方 API（OpenAI / DeepSeek / 月之暗面 / 智谱）<b>不允许浏览器直连</b>（CORS 预检被拦），但 <code>api.github.com</code> 自带跨域许可。所以把 GitHub 仓库当异步后端，就不需要任何服务器或第三方平台。<br>
+      <b>①</b> 本仓库 Settings → Secrets and variables → Actions → New repository secret，加 <code>LLM_KEY</code>（你的模型 API Key），可选再加 <code>LLM_BASE</code>（默认 <code>https://api.openai.com/v1</code>）、<code>LLM_MODEL</code>。<br>
+      <b>②</b> 在仓库新建文件 <code>.github/workflows/llm-bridge.yml</code>，内容见 README（或复制仓库里的同名模板），提交后 Actions 就位。<br>
+      <b>③</b> 回来填上面的 GitHub 令牌 + 模型名 → 保存 → 发消息。令牌建议用<b>细粒度 PAT</b>，只授权 <code>M1kin/1995</code> 的 Contents 读写。<br>
+      处理脚本 <code>scripts/bridge.js</code> 已在仓库里；请求与响应文件用完即清理。
     </div>
 
     <div class="sec">关于</div>
@@ -292,8 +312,8 @@ textarea.f{resize:vertical;min-height:64px;line-height:1.5}
       纯前端、零依赖、单文件，兼容 OpenAI Chat Completions 格式的接口（OpenAI / DeepSeek / 月之暗面 / 智谱 / Ollama / 自建代理均可）。<br>
       PC 与安卓浏览器通用；手机浏览器「添加到主屏」即可像 App 一样打开。<br>
       开源：<a href="https://github.com/M1kin/1995" target="_blank" rel="noopener">github.com/M1kin/1995</a> · MIT 协议。<br>
-      <b>隐私</b>：API Key 与对话只存本机 localStorage，请求由你的浏览器直连你填的接口，不经过本站服务器。<br>
-      <b>注意</b>：官方 API 不允许浏览器直连（CORS 预检被拦），需把接口地址填成允许跨域的代理，见上方「连不上？多半是跨域」；Ollama 等本地 http 地址在 HTTPS 页面下还会被混合内容策略拦截。<br>
+      <b>两种运行方式</b>：默认「GitHub 桥接」——浏览器只用 <code>api.github.com</code> 读写仓库文件，由 GitHub Actions 拿 Secret 里的 Key 调模型，不需要任何服务器；「直连」模式则需把接口地址填成允许 CORS 的代理。<br>
+      <b>隐私</b>：对话与设置只存本机 localStorage；桥接模式下模型 API Key 只放在 GitHub Secrets，不进浏览器。<br>
       相关：<a href="./store.html">GitHub 镜像商店</a>（查 Release、自动测速加速下载）。
     </div>
     <button class="btn warn" id="wipe">清空全部本机数据</button>
@@ -362,7 +382,7 @@ const PRESETS=[
  {id:'ollama',label:'Ollama 本地',base:'http://localhost:11434/v1',model:'qwen2.5'},
  {id:'custom',label:'自定义 / 后端代理',base:'',model:''}
 ];
-const DEF={preset:'custom',baseUrl:'',path:'/chat/completions',modelsPath:'/models',apiKey:'',model:'',system:'你是一个有用的助手，回答简洁清晰。',temperature:0.7,maxTokens:2048,timeoutMs:60000,stream:true};
+const DEF={mode:'github',ghToken:'',ghRepo:'M1kin/1995',preset:'custom',baseUrl:'',path:'/chat/completions',modelsPath:'/models',apiKey:'',model:'',system:'你是一个有用的助手，回答简洁清晰。',temperature:0.7,maxTokens:2048,timeoutMs:60000,stream:true};
 const K={set:'zlit.settings',chats:'zlit.chats',cur:'zlit.cur',promo:'zlit.promo',theme:'zlit.theme'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -418,9 +438,10 @@ function renderList(){
 }
 function renderMsg(){
   const c=curChat();$('#title').textContent=c?.title||'新对话';
-  const ok=cfg.baseUrl&&cfg.model;
-  $('#modelTag').textContent=ok?cfg.model+(cfg.stream?' · 流式':' · 非流式'):'未配置模型';
-  $('#status').textContent=ok?'模型 '+cfg.model+' 已就绪': '请先点 ⚙ 填接口地址和 API Key';
+  const gh=cfg.mode==='github',ok=gh?(cfg.ghToken&&cfg.model):(cfg.baseUrl&&cfg.model);
+  $('#modelTag').textContent=ok?cfg.model+(gh?' · GitHub 桥接':(cfg.stream?' · 流式':' · 非流式')):'未配置模型';
+  if(!busy)$('#status').textContent=ok?(gh?'GitHub 桥接 · '+cfg.model:'模型 '+cfg.model+' 已就绪')
+    :(gh?'请先点 ⚙ 填 GitHub 令牌和模型名':'请先点 ⚙ 填接口地址和 API Key');
   if(!c||!c.messages.length){
     $('#inner').innerHTML=`<div class="empty"><div class="big"><img src="./assets/zport-logo.png" alt=""></div><h2>一个普通的 <em>LLM</em> 网页工具</h2>
       <p>填好接口地址和 API Key 就能聊 · 数据只存本机<br>PC 与安卓通用，可「添加到主屏」</p>
@@ -450,6 +471,37 @@ function appendDelta(text,done){
   $('#msg').scrollTop=$('#msg').scrollHeight;
 }
 
+/* ============ GitHub 桥接：api.github.com 自带 CORS，仓库当异步后端 ============ */
+const GH_API='https://api.github.com';
+function b64(s){const b=new TextEncoder().encode(s);let x='';for(const v of b)x+=String.fromCharCode(v);return btoa(x)}
+function unb64(s){const x=atob(String(s||'').replace(/\s/g,''));return new TextDecoder().decode(Uint8Array.from(x,c=>c.charCodeAt(0)))}
+function ghH(C){return {'Authorization':'Bearer '+C.ghToken,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'}}
+function ghPath(C,p){return GH_API+'/repos/'+C.ghRepo+'/contents/'+p}
+async function ghReq(method,url,C,body){
+  const r=await fetch(url,{method,headers:ghH(C),body:body?JSON.stringify(body):undefined,signal:ctrl?.signal});
+  if(r.status===404)return {miss:true};
+  const t=await r.text();let j={};try{j=JSON.parse(t)}catch{}
+  if(!r.ok)throw new Error('GitHub API '+r.status+' · '+(j.message||t.slice(0,160)));
+  return j;
+}
+async function bridgeSend(C,msgs){
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  const payload={id,model:C.model,messages:msgs,temperature:Number(C.temperature)||0,max_tokens:Number(C.maxTokens)||2048};
+  await ghReq('PUT',ghPath(C,'requests/'+id+'.json'),C,{message:'llm: request '+id,content:b64(JSON.stringify(payload)),branch:'main'});
+  const deadline=Date.now()+150000;
+  while(Date.now()<deadline){
+    if(ctrl?.signal.aborted)throw new Error('已取消等待 Actions');
+    await new Promise(r=>setTimeout(r,2500));
+    let j;
+    try{j=await ghReq('GET',ghPath(C,'responses/'+id+'.json')+'?ref=main&_='+Date.now(),C)}catch(e){continue}
+    if(j.miss)continue;
+    let out={};try{out=JSON.parse(unb64(j.content)||'{}')}catch{}
+    if(j.sha)ghReq('DELETE',ghPath(C,'responses/'+id+'.json'),C,{message:'llm: cleanup',sha:j.sha,branch:'main'}).catch(()=>{});
+    return out;
+  }
+  throw new Error('等待 GitHub Actions 超时：确认已加 Secret LLM_KEY、已建 .github/workflows/llm-bridge.yml，并到仓库 Actions 页看运行记录');
+}
+
 /* ============ 请求 ============ */
 /* 面板打开时直接采用表单当前值，不必先点保存；否则用已保存配置 */
 function liveCfg(){return $('#panel').classList.contains('on')?Object.assign({},DEF,collect()):cfg}
@@ -470,8 +522,10 @@ function netError(e,c){
 async function send(){
   if(busy){stop();return}
   const text=$('#input').value.trim();if(!text)return;
-  const C=liveCfg();
-  if(!C.baseUrl||!C.model){openPanel();toast('先在设置里填接口地址和模型名');return}
+  const C=liveCfg();const gh=C.mode==='github';
+  if(gh?(!C.ghToken||!C.model):(!C.baseUrl||!C.model)){
+    openPanel();toast(gh?'先在设置里填 GitHub 令牌和模型名':'先在设置里填接口地址和模型名');return;
+  }
   const c=ensureChat();
   if(c.messages.length===0)c.title=text.slice(0,18)||'新对话';
   c.messages.push({role:'user',content:text});saveChats();renderMsg();
@@ -482,11 +536,18 @@ async function send(){
   msgs.push(...hist.map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content})));
   const body={model:C.model,messages:msgs,temperature:Number(C.temperature)||0,max_tokens:Number(C.maxTokens)||2048,stream:!!C.stream};
   busy=true;ctrl=new AbortController();setBusy(true);
-  const timer=setTimeout(()=>ctrl.abort('timeout'),Number(C.timeoutMs)||60000);
+  const timer=setTimeout(()=>ctrl.abort('timeout'),gh?165000:(Number(C.timeoutMs)||60000));
   try{
+    let full='';
+    if(gh){
+      const out=await bridgeSend(C,msgs);
+      if(out.error)throw new Error(out.error);
+      full=out.content||'';
+      if(!full)throw new Error('Actions 没返回内容，检查 LLM_KEY 与模型名');
+      appendDelta(full,false);
+    }else{
     const res=await fetch(joinUrl(C),{method:'POST',headers:authHeaders(C),body:JSON.stringify(body),signal:ctrl.signal});
     if(!res.ok){const d=(await res.text()).slice(0,300);throw new Error('HTTP '+res.status+' '+res.statusText+(d?' · '+d:''))}
-    let full='';
     if(C.stream&&res.body){
       const reader=res.body.getReader(),dec=new TextDecoder();let buf='';
       while(true){
@@ -507,6 +568,7 @@ async function send(){
       if(!full)throw new Error('接口没有返回内容');
       appendDelta(full,false);
     }
+    }
     appendDelta('',true);
     c.messages[c.messages.length-1].content=full;saveChats();renderMsg();
   }catch(e){
@@ -516,19 +578,32 @@ async function send(){
   }finally{clearTimeout(timer);busy=false;ctrl=null;setBusy(false)}
 }
 function stop(){if(ctrl)ctrl.abort('user')}
-function setBusy(b){const s=$('#send');s.textContent=b?'■':'➤';s.classList.toggle('stop',b);$('#status').textContent=b?'生成中… 点 ■ 可停止':(cfg.baseUrl&&cfg.model?'模型 '+cfg.model+' 已就绪':'请先点 ⚙ 填接口地址和 API Key')}
+function setBusy(b){
+  const s=$('#send');s.textContent=b?'■':'➤';s.classList.toggle('stop',b);
+  const C=cfg,gh=C.mode==='github';
+  $('#status').textContent=b?(gh?'已交给 GitHub Actions，等待回写…':'生成中… 点 ■ 可停止')
+    :(gh?(C.ghToken&&C.model?'GitHub 桥接 · '+C.model:'请先点 ⚙ 填 GitHub 令牌和模型名')
+        :(C.baseUrl&&C.model?'模型 '+C.model+' 已就绪':'请先点 ⚙ 填接口地址和 API Key'));
+}
 function autoSize(){const t=$('#input');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,150)+'px'}
 
 /* ============ 设置面板 ============ */
 function fill(){
   $('#f_preset').innerHTML=PRESETS.map(p=>`<option value="${p.id}">${esc(p.label)}</option>`).join('');
   $('#f_preset').value=cfg.preset||'custom';
-  for(const id of ['baseUrl','path','modelsPath','apiKey','model','system','temperature','maxTokens','timeoutMs'])$('#f_'+id).value=cfg[id]??DEF[id];
+  for(const id of ['mode','ghToken','ghRepo','baseUrl','path','modelsPath','apiKey','model','system','temperature','maxTokens','timeoutMs'])$('#f_'+id).value=cfg[id]??DEF[id];
   $('#f_stream').checked=!!cfg.stream;
+  syncMode();
+}
+function syncMode(){
+  const gh=$('#f_mode').value==='github';
+  $('#ghBox').style.display=gh?'':'none';
+  $('#apiSec').style.display=gh?'none':'';
+  $('#apiBox').style.display=gh?'none':'';
 }
 function collect(){
-  const o={preset:$('#f_preset').value};
-  for(const id of ['baseUrl','path','modelsPath','apiKey','model','system'])o[id]=$('#f_'+id).value.trim();
+  const o={mode:$('#f_mode').value,preset:$('#f_preset').value};
+  for(const id of ['ghToken','ghRepo','baseUrl','path','modelsPath','apiKey','model','system'])o[id]=$('#f_'+id).value.trim();
   for(const id of ['temperature','maxTokens','timeoutMs'])o[id]=Number($('#f_'+id).value);
   o.stream=$('#f_stream').checked;return o;
 }
@@ -540,6 +615,8 @@ function toast(s){const e=$('#toast');e.textContent=s;e.classList.add('on');clea
 
 $('#f_preset').onchange=()=>{const p=PRESETS.find(x=>x.id===$('#f_preset').value);if(p){$('#f_baseUrl').value=p.base;if(p.model&&!$('#f_model').value)$('#f_model').value=p.model}};
 $('#eye').onclick=()=>{const i=$('#f_apiKey');i.type=i.type==='password'?'text':'password';$('#eye').textContent=i.type==='password'?'显示':'隐藏'};
+$('#eye2').onclick=()=>{const i=$('#f_ghToken');i.type=i.type==='password'?'text':'password';$('#eye2').textContent=i.type==='password'?'显示':'隐藏'};
+$('#f_mode').onchange=syncMode;
 $('#save').onclick=()=>{cfg=Object.assign({},DEF,collect());wr(K.set,cfg);renderMsg();closePanel();toast('设置已保存到本机')};
 $('#getModels').onclick=async()=>{
   const o=liveCfg();if(!o.baseUrl){toast('先填接口地址');return}
@@ -558,6 +635,20 @@ $('#getModels').onclick=async()=>{
 };
 $('#test').onclick=async()=>{
   const o=liveCfg(),d=$('#diag');
+  if(o.mode==='github'){
+    if(!o.ghToken){if(d)d.textContent='✗ 请先填 GitHub 令牌';toast('先填 GitHub 令牌');return}
+    if(d)d.textContent='正在检查 '+o.ghRepo+' …';
+    try{
+      const j=await ghReq('GET',GH_API+'/repos/'+o.ghRepo+'?_='+Date.now(),o);
+      const w=await ghReq('GET',GH_API+'/repos/'+o.ghRepo+'/contents/.github/workflows/llm-bridge.yml',o);
+      const lines=['仓库访问 → ✓ '+(j.full_name||o.ghRepo),
+        '桥接 workflow → '+(w.miss?'✗ 还没建 .github/workflows/llm-bridge.yml':'✓ 已存在'),
+        '模型名 → '+(o.model?'✓ '+o.model:'✗ 未填'),
+        'Secret LLM_KEY → 请到仓库 Settings → Secrets 确认'];
+      if(d)d.innerHTML=lines.join('<br>');toast(w.miss?'令牌可用，还差 workflow':'检查完成');
+    }catch(e){if(d)d.textContent='✗ 令牌/仓库检查失败：'+(e.message||'');toast('检查失败，看下方结果')}
+    return;
+  }
   if(!o.baseUrl){if(d)d.textContent='✗ 请先填接口地址';toast('先填接口地址');return}
   if(d)d.textContent='正在诊断 '+modelsUrl(o)+' …';
   const lines=[];
