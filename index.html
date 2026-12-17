@@ -253,6 +253,8 @@ textarea.f{resize:vertical;min-height:64px;line-height:1.5}
     <input type="text" id="f_baseUrl" placeholder="https://api.openai.com/v1" spellcheck="false">
     <label>请求路径</label>
     <input type="text" id="f_path" value="/chat/completions" spellcheck="false">
+    <label>模型列表路径（获取模型用）</label>
+    <input type="text" id="f_modelsPath" value="/models" spellcheck="false">
     <label>API Key <b>（只存本机浏览器）</b></label>
     <div class="keywrap"><input type="password" id="f_apiKey" placeholder="sk-…" spellcheck="false" autocomplete="off"><button id="eye" type="button">显示</button></div>
     <div class="two" style="margin-top:12px">
@@ -273,7 +275,16 @@ textarea.f{resize:vertical;min-height:64px;line-height:1.5}
     <label class="chk"><input type="checkbox" id="f_stream" checked> 流式输出（SSE）</label>
 
     <button class="btn" id="save">保存设置</button>
+    <button class="btn ghost" id="test">测试连接（诊断）</button>
+    <div id="diag" style="font-size:12px;line-height:1.7;color:var(--muted);margin-top:10px"></div>
     <button class="btn ghost" id="share">复制本站链接（分享）</button>
+
+    <div class="sec">连不上？多半是跨域</div>
+    <div class="about">
+      官方 API（OpenAI / DeepSeek / 月之暗面 / 智谱）<b>故意不允许浏览器直连</b>，会拦掉 OPTIONS 预检，所以「获取模型」和发消息一起失败。这不是 Key 错、也不是本站挂了。<br>
+      <b>解法</b>：把 Base URL 填成一个允许跨域的<b>代理地址</b>（自建 Cloudflare Worker / 后端反代 / 支持 CORS 的中转），由代理去转发官方接口。仓库里的 <code>proxy-worker.js</code> 可直接复制到 Cloudflare Workers 免费部署，部署后把它的地址填到上面的「接口地址」即可。<br>
+      模型名可以手动填，<b>「获取模型」不是必须步骤</b>；填好接口地址 + 模型名 → 保存 → 就能发消息。
+    </div>
 
     <div class="sec">关于</div>
     <div class="about">
@@ -282,7 +293,7 @@ textarea.f{resize:vertical;min-height:64px;line-height:1.5}
       PC 与安卓浏览器通用；手机浏览器「添加到主屏」即可像 App 一样打开。<br>
       开源：<a href="https://github.com/M1kin/1995" target="_blank" rel="noopener">github.com/M1kin/1995</a> · MIT 协议。<br>
       <b>隐私</b>：API Key 与对话只存本机 localStorage，请求由你的浏览器直连你填的接口，不经过本站服务器。<br>
-      <b>注意</b>：第三方接口需允许浏览器跨域（CORS）才能直连；Ollama 等本地 http 地址在 HTTPS 页面下可能被浏览器拦截。<br>
+      <b>注意</b>：官方 API 不允许浏览器直连（CORS 预检被拦），需把接口地址填成允许跨域的代理，见上方「连不上？多半是跨域」；Ollama 等本地 http 地址在 HTTPS 页面下还会被混合内容策略拦截。<br>
       相关：<a href="./store.html">GitHub 镜像商店</a>（查 Release、自动测速加速下载）。
     </div>
     <button class="btn warn" id="wipe">清空全部本机数据</button>
@@ -351,7 +362,7 @@ const PRESETS=[
  {id:'ollama',label:'Ollama 本地',base:'http://localhost:11434/v1',model:'qwen2.5'},
  {id:'custom',label:'自定义 / 后端代理',base:'',model:''}
 ];
-const DEF={preset:'custom',baseUrl:'',path:'/chat/completions',apiKey:'',model:'',system:'你是一个有用的助手，回答简洁清晰。',temperature:0.7,maxTokens:2048,timeoutMs:60000,stream:true};
+const DEF={preset:'custom',baseUrl:'',path:'/chat/completions',modelsPath:'/models',apiKey:'',model:'',system:'你是一个有用的助手，回答简洁清晰。',temperature:0.7,maxTokens:2048,timeoutMs:60000,stream:true};
 const K={set:'zlit.settings',chats:'zlit.chats',cur:'zlit.cur',promo:'zlit.promo',theme:'zlit.theme'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -440,27 +451,43 @@ function appendDelta(text,done){
 }
 
 /* ============ 请求 ============ */
-function joinUrl(){const b=String(cfg.baseUrl||'').replace(/\/+$/,''),p=String(cfg.path||'/chat/completions');return b+(p.startsWith('/')?p:'/'+p)}
+/* 面板打开时直接采用表单当前值，不必先点保存；否则用已保存配置 */
+function liveCfg(){return $('#panel').classList.contains('on')?Object.assign({},DEF,collect()):cfg}
+function joinUrl(c){const b=String(c.baseUrl||'').replace(/\/+$/,''),p=String(c.path||'/chat/completions');return b+(p.startsWith('/')?p:'/'+p)}
+function modelsUrl(c){const b=String(c.baseUrl||'').replace(/\/+$/,''),p=String(c.modelsPath||'/models');return b+(p.startsWith('/')?p:'/'+p)}
+function authHeaders(c){return {'Content-Type':'application/json',...(c.apiKey?{Authorization:'Bearer '+c.apiKey}:{})}}
+/* 浏览器 fetch 拿不到具体状态码时，给可操作的判断，不甩一句"检查 CORS" */
+function netError(e,c){
+  if(e&&e.name==='AbortError')return '请求超时，可调大设置里的超时时间';
+  const u=String(c.baseUrl||'');
+  if(/^http:\/\//i.test(u)&&location.protocol==='https:')return '混合内容被拦：HTTPS 页面不能连 http:// 接口，请改用 https 代理地址';
+  if(/Failed to fetch|NetworkError|Load failed/i.test(e?.message||''))
+    return '被浏览器跨域(CORS)拦下或网络不通：官方 API 不允许网页直连，请把接口地址换成允许 CORS 的代理（见设置里的说明）';
+  if(/^HTTP 401|^HTTP 403/.test(e?.message||''))return '鉴权失败：检查 API Key 是否正确、代理是否要求额外鉴权。'+e.message;
+  if(/^HTTP 404/.test(e?.message||''))return '路径不对：检查「请求路径」和「接口地址」拼接结果。'+e.message;
+  return e?.message||'请求失败';
+}
 async function send(){
   if(busy){stop();return}
   const text=$('#input').value.trim();if(!text)return;
-  if(!cfg.baseUrl||!cfg.model){openPanel();toast('先在设置里填接口地址和模型名');return}
+  const C=liveCfg();
+  if(!C.baseUrl||!C.model){openPanel();toast('先在设置里填接口地址和模型名');return}
   const c=ensureChat();
   if(c.messages.length===0)c.title=text.slice(0,18)||'新对话';
   c.messages.push({role:'user',content:text});saveChats();renderMsg();
   $('#input').value='';autoSize();
   const msgs=[];
-  if(cfg.system)msgs.push({role:'system',content:cfg.system});
+  if(C.system)msgs.push({role:'system',content:C.system});
   const hist=c.messages.slice(0,-1).slice(-20);
   msgs.push(...hist.map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content})));
-  const body={model:cfg.model,messages:msgs,temperature:Number(cfg.temperature)||0,max_tokens:Number(cfg.maxTokens)||2048,stream:!!cfg.stream};
+  const body={model:C.model,messages:msgs,temperature:Number(C.temperature)||0,max_tokens:Number(C.maxTokens)||2048,stream:!!C.stream};
   busy=true;ctrl=new AbortController();setBusy(true);
-  const timer=setTimeout(()=>ctrl.abort('timeout'),Number(cfg.timeoutMs)||60000);
+  const timer=setTimeout(()=>ctrl.abort('timeout'),Number(C.timeoutMs)||60000);
   try{
-    const res=await fetch(joinUrl(),{method:'POST',headers:{'Content-Type':'application/json',...(cfg.apiKey?{Authorization:'Bearer '+cfg.apiKey}:{})},body:JSON.stringify(body),signal:ctrl.signal});
+    const res=await fetch(joinUrl(C),{method:'POST',headers:authHeaders(C),body:JSON.stringify(body),signal:ctrl.signal});
     if(!res.ok){const d=(await res.text()).slice(0,300);throw new Error('HTTP '+res.status+' '+res.statusText+(d?' · '+d:''))}
     let full='';
-    if(cfg.stream&&res.body){
+    if(C.stream&&res.body){
       const reader=res.body.getReader(),dec=new TextDecoder();let buf='';
       while(true){
         const {done,value}=await reader.read();if(done)break;
@@ -484,7 +511,7 @@ async function send(){
     c.messages[c.messages.length-1].content=full;saveChats();renderMsg();
   }catch(e){
     if(ctrl?.signal.aborted&&ctrl.signal.reason!=='timeout'){toast('已停止');const c2=curChat();const l2=c2&&c2.messages[c2.messages.length-1];if(l2&&l2.role==='assistant'&&!l2.content)c2.messages.pop()}
-    else toast(e.name==='AbortError'?'请求超时':(/Failed to fetch|NetworkError/i.test(e.message)?'请求失败：检查地址、网络与 CORS':e.message));
+    else{const m=netError(e,C);toast(m);const d=$('#diag');if(d)d.textContent='最近一次发送失败：'+m}
     const c3=curChat();const l3=c3&&c3.messages[c3.messages.length-1];if(l3&&l3.role==='assistant'){saveChats();renderMsg()}
   }finally{clearTimeout(timer);busy=false;ctrl=null;setBusy(false)}
 }
@@ -496,12 +523,12 @@ function autoSize(){const t=$('#input');t.style.height='auto';t.style.height=Mat
 function fill(){
   $('#f_preset').innerHTML=PRESETS.map(p=>`<option value="${p.id}">${esc(p.label)}</option>`).join('');
   $('#f_preset').value=cfg.preset||'custom';
-  for(const id of ['baseUrl','path','apiKey','model','system','temperature','maxTokens','timeoutMs'])$('#f_'+id).value=cfg[id]??DEF[id];
+  for(const id of ['baseUrl','path','modelsPath','apiKey','model','system','temperature','maxTokens','timeoutMs'])$('#f_'+id).value=cfg[id]??DEF[id];
   $('#f_stream').checked=!!cfg.stream;
 }
 function collect(){
   const o={preset:$('#f_preset').value};
-  for(const id of ['baseUrl','path','apiKey','model','system'])o[id]=$('#f_'+id).value.trim();
+  for(const id of ['baseUrl','path','modelsPath','apiKey','model','system'])o[id]=$('#f_'+id).value.trim();
   for(const id of ['temperature','maxTokens','timeoutMs'])o[id]=Number($('#f_'+id).value);
   o.stream=$('#f_stream').checked;return o;
 }
@@ -515,17 +542,38 @@ $('#f_preset').onchange=()=>{const p=PRESETS.find(x=>x.id===$('#f_preset').value
 $('#eye').onclick=()=>{const i=$('#f_apiKey');i.type=i.type==='password'?'text':'password';$('#eye').textContent=i.type==='password'?'显示':'隐藏'};
 $('#save').onclick=()=>{cfg=Object.assign({},DEF,collect());wr(K.set,cfg);renderMsg();closePanel();toast('设置已保存到本机')};
 $('#getModels').onclick=async()=>{
-  const o=collect();if(!o.baseUrl){toast('先填接口地址');return}
-  toast('正在拉取 /models …');
+  const o=liveCfg();if(!o.baseUrl){toast('先填接口地址');return}
+  toast('正在拉取模型列表…');
+  const d=$('#diag');if(d)d.textContent='请求 '+modelsUrl(o)+' …';
   try{
-    const u=o.baseUrl.replace(/\/+$/,'')+'/models';
-    const r=await fetch(u,{headers:{'Content-Type':'application/json',...(o.apiKey?{Authorization:'Bearer '+o.apiKey}:{})}});
-    if(!r.ok)throw new Error('HTTP '+r.status);const d=await r.json();
-    const ids=(d.data||d.models||[]).map(x=>typeof x==='string'?x:(x.id||x.name)).filter(Boolean);
-    if(!ids.length){toast('没读到模型');return}
+    const r=await fetch(modelsUrl(o),{headers:authHeaders(o)});
+    if(!r.ok){const t=(await r.text()).slice(0,200);throw new Error('HTTP '+r.status+(t?' · '+t:''))}
+    const j=await r.json();
+    const ids=(j.data||j.models||[]).map(x=>typeof x==='string'?x:(x.id||x.name)).filter(Boolean);
+    if(!ids.length){toast('接口通了，但没读到模型；可直接手动填模型名');if(d)d.textContent='✓ 接口可达，但未返回模型列表';return}
     $('#modelsBox').innerHTML='<label>点选模型（共 '+ids.length+' 个）</label><div style="display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow:auto">'+ids.slice(0,60).map(i=>`<button class="btn ghost" style="width:auto;margin:0;padding:4px 8px;font-size:11px" data-m="${esc(i)}">${esc(i)}</button>`).join('')+'</div>';
     $('#modelsBox').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{$('#f_model').value=b.dataset.m;toast('已选 '+b.dataset.m)});
-  }catch(e){toast(/Failed to fetch/i.test(e.message)?'拉取失败：检查地址、Key 与 CORS':e.message)}
+    if(d)d.textContent='✓ 跨域正常，拿到 '+ids.length+' 个模型';
+  }catch(e){const m=netError(e,o);toast('获取模型失败：'+m);if(d)d.textContent='✗ 获取模型失败：'+m}
+};
+$('#test').onclick=async()=>{
+  const o=liveCfg(),d=$('#diag');
+  if(!o.baseUrl){if(d)d.textContent='✗ 请先填接口地址';toast('先填接口地址');return}
+  if(d)d.textContent='正在诊断 '+modelsUrl(o)+' …';
+  const lines=[];
+  try{
+    const r=await fetch(modelsUrl(o),{headers:authHeaders(o)});
+    lines.push('GET 模型列表 → HTTP '+r.status+(r.ok?' ✓':' ✗'));
+    if(!r.ok)lines.push((await r.text()).slice(0,160));
+  }catch(e){lines.push('GET 模型列表 → ✗ '+netError(e,o))}
+  try{
+    const r=await fetch(joinUrl(o),{method:'POST',headers:authHeaders(o),body:JSON.stringify({model:o.model||'test',messages:[{role:'user',content:'hi'}],max_tokens:1,stream:false})});
+    lines.push('POST 对话 → HTTP '+r.status+(r.ok?' ✓':' ✗'));
+    if(!r.ok)lines.push((await r.text()).slice(0,160));
+  }catch(e){lines.push('POST 对话 → ✗ '+netError(e,o))}
+  const txt=lines.join('<br>');
+  if(d)d.innerHTML=txt;
+  toast(lines.some(l=>l.includes('✗'))?'诊断完成，有失败项，看下方结果':'两项都通了，可以聊天');
 };
 $('#share').onclick=()=>{const u=location.href.split('?')[0];navigator.clipboard?.writeText(u).then(()=>toast('链接已复制，分享给别人吧'),()=>toast(u))};
 $('#wipe').onclick=()=>{if(!confirm('清空本机全部会话与设置？不可恢复'))return;for(const k of Object.values(K))localStorage.removeItem(k);cfg=Object.assign({},DEF);chats=[];cur=null;renderList();renderMsg();fill();toast('已清空')};
