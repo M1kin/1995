@@ -28,3 +28,11 @@
 
 - `index.html` — 全部内容（约 600 KB，含内嵌图片与四语字典）
 - `LICENSE` — MIT
+
+## 同步到 EdgeOne Pages
+
+想让腾讯云那边也跟着更新，在本仓库加一个 Actions Secret `EDGEONE_API_TOKEN`，
+再把 `.github/workflows/deploy-edgeone.yml` 放进去（内容见部署包），推 `main` 即自动部署。
+
+本地手动部署：`export EDGEONE_API_TOKEN=... && ./deploy.sh`（需 Node.js 18+）。
+
