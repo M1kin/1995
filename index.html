@@ -359,8 +359,16 @@ function rd(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}ca
 function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('本机存储写入失败')}}
 const _s=rd(K.set,{});
 let cfg=Object.assign({},DEF,(_s&&typeof _s==='object'&&!Array.isArray(_s))?_s:{});
-let chats=rd(K.chats,[]), cur=rd(K.cur,null), busy=false, ctrl=null;
-if(!Array.isArray(chats))chats=[];
+function sanitizeChats(arr){
+  if(!Array.isArray(arr))return [];
+  return arr.filter(c=>c&&typeof c==='object'&&!Array.isArray(c)&&c.id!=null).map(c=>({
+    id:String(c.id),title:String(c.title||'新对话'),updated:Number(c.updated)||Date.now(),
+    messages:Array.isArray(c.messages)?c.messages.filter(m=>m&&typeof m==='object').map(m=>({
+      role:m.role==='assistant'?'assistant':'user',content:String(m.content==null?'':m.content)
+    })):[]
+  }));
+}
+let chats=sanitizeChats(rd(K.chats,[])), cur=rd(K.cur,null), busy=false, ctrl=null;
 
 /* ============ 轻量 Markdown（先转义，防注入） ============ */
 function md(src){
@@ -381,7 +389,7 @@ function md(src){
 }
 
 /* ============ 会话 ============ */
-function curChat(){return chats.find(c=>c.id===cur)||null}
+function curChat(){return chats.find(c=>c&&c.id===cur)||null}
 function ensureChat(){
   if(!cur||!curChat()){
     const c={id:String(Date.now()),title:'新对话',messages:[],updated:Date.now()};
@@ -475,9 +483,9 @@ async function send(){
     appendDelta('',true);
     c.messages[c.messages.length-1].content=full;saveChats();renderMsg();
   }catch(e){
-    if(ctrl?.signal.aborted&&ctrl.signal.reason!=='timeout'){toast('已停止');const c2=curChat();if(c2&&c2.messages.at(-1)?.role==='assistant'&&!c2.messages.at(-1).content)c2.messages.pop()}
+    if(ctrl?.signal.aborted&&ctrl.signal.reason!=='timeout'){toast('已停止');const c2=curChat();const l2=c2&&c2.messages[c2.messages.length-1];if(l2&&l2.role==='assistant'&&!l2.content)c2.messages.pop()}
     else toast(e.name==='AbortError'?'请求超时':(/Failed to fetch|NetworkError/i.test(e.message)?'请求失败：检查地址、网络与 CORS':e.message));
-    const c3=curChat();if(c3&&c3.messages.at(-1)?.role==='assistant'){saveChats();renderMsg()}
+    const c3=curChat();const l3=c3&&c3.messages[c3.messages.length-1];if(l3&&l3.role==='assistant'){saveChats();renderMsg()}
   }finally{clearTimeout(timer);busy=false;ctrl=null;setBusy(false)}
 }
 function stop(){if(ctrl)ctrl.abort('user')}
@@ -536,8 +544,21 @@ $('#themeBtn').onclick=()=>{const cur=document.documentElement.dataset.theme||'d
 $('#inner').addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(!b)return;const c=curChat();const t=c?.messages[+b.dataset.cp]?.content||'';navigator.clipboard?.writeText(t).then(()=>toast('已复制'),()=>toast('复制失败'))});
 const t=rd(K.theme,null);if(t)document.documentElement.dataset.theme=t;
 if(rd(K.promo,0))$('#promo').style.display='none';
-try{renderList();renderMsg();fill()}
-catch(e){console.error('[init]',e);document.getElementById('inner').innerHTML='<div class="empty"><p>界面初始化失败，请点 ⚙ →「清空全部本机数据」后刷新</p></div>'}
+(function boot(){
+  try{renderList();renderMsg();fill();return}
+  catch(e){
+    console.error('[init]',e);
+    try{
+      // 坏数据自愈：只清会话，保留接口设置
+      chats=[];cur=null;wr(K.chats,[]);wr(K.cur,null);
+      renderList();renderMsg();fill();return;
+    }catch(e2){
+      console.error('[init retry]',e2);
+      const el=document.getElementById('inner');
+      if(el)el.innerHTML='<div class="empty"><p>界面初始化失败，请点 ⚙ →「清空全部本机数据」后刷新</p></div>';
+    }
+  }
+})();
 
 /* ============ 氛围 Canvas：细网格 + 缓慢浮动光点（纯装饰） ============ */
 (function ambient(){
