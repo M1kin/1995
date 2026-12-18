@@ -207,8 +207,15 @@ html[data-theme="light"] .pickrow{background:rgba(238,243,250,.7)}
 /* 聊天视图 */
 .chatwrap{display:flex;height:100%;min-height:0}
 .chatlist{width:190px;flex:none;border-right:1px solid var(--line);background:var(--card);overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:4px}
-.chatlist .ci{font-size:12px;padding:8px;border-radius:9px;color:var(--muted);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chatlist .ci{display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 5px 4px 9px;border-radius:9px;color:var(--muted);cursor:pointer;min-height:36px}
 .chatlist .ci.on{background:var(--soft);color:var(--accent);font-weight:650}
+.chatlist .ci .cin,.dlist .ci .cin{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chatlist .ci .cid,.dlist .ci .cid{min-height:36px;width:36px;padding:0;font-size:15px;flex:none}
+.dlist .ci{display:flex;align-items:center;gap:6px;font-size:12px;padding:4px 5px 4px 9px;border-radius:9px;color:var(--muted);cursor:pointer;min-height:36px;margin-bottom:4px}
+.dlist .ci.on{background:var(--soft);color:var(--accent);font-weight:650}
+.covercell{position:relative}
+.ccdel{position:absolute;right:5px;top:5px;width:36px;height:36px;min-height:36px;border-radius:9px;background:var(--card);border:1px solid var(--line);color:var(--danger);font-size:16px;display:flex;align-items:center;justify-content:center;z-index:2;cursor:pointer}
+.ccdel:hover{border-color:var(--danger)}
 .chatmain{flex:1;min-width:0;display:flex;flex-direction:column}
 .cmsg{flex:1;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch}
 .cmsg .inner{max-width:720px;margin:0 auto}
@@ -309,6 +316,29 @@ html[data-theme="light"] .wbox{background:rgba(238,243,250,.7)}
 .setpanel.sub .rgroup.on>summary{display:none}
 .setpanel.sub .rgroup.on>.gbody{padding:4px 2px 28px}
 
+/* ===== 统一按钮/选项高度：小按钮 36，主按钮 44，入口 50，主 CTA 54 ===== */
+button{box-sizing:border-box}
+.zact,.chip,.opt,.pill,.ztools button,.tabs-top button,.pickrow,.setbtn,.ico,.zsend,.punct button{
+  min-height:36px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.zact{padding:0 12px;font-size:12px}
+.chip{padding:0 12px}
+.opt,.pill{padding:0 14px}
+.ztools button{padding:0 10px}
+.ico{width:36px;height:36px;min-height:36px}
+.setbtn{height:36px}
+.zsend{width:64px;height:36px}
+.pickrow{padding:0 10px}
+.btn,.btn.ghost,.btn.warn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;padding:0 14px}
+.rgroup .btn{width:100%}
+.rgroup .btns .btn{margin-top:0}
+.navrow{min-height:50px}
+.zbig{min-height:54px;display:flex;align-items:center;justify-content:center}
+.fab{width:44px;height:44px}
+.zact.sel{min-width:36px;width:36px;padding:0;flex:none}
+.fcard .zact.sel{margin-right:6px}
+/* 钥匙框里的「显示」嵌在输入框内，内嵌件单独对齐，不撑破输入框 */
+.keywrap button{height:30px;min-height:30px;position:absolute;right:6px;top:50%;transform:translateY(-50%)}
+
 /* ===== UI 美观度走查修复 ===== */
 .hero2 .col .badge,.zcard .badge{align-self:flex-start;display:inline-block;max-width:100%}
 .dock{scrollbar-width:none;padding-right:4px}
@@ -328,7 +358,7 @@ html[data-theme="light"] .wbox{background:rgba(238,243,250,.7)}
 .zone.m{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .zone.o{height:176px;flex:none;overflow-y:auto}
 .zone.i{height:78px;flex:none}
-.zone.k{height:72px;flex:none}
+.zone.k{height:80px;flex:none}
 .zbody{min-height:0}
 /* 选项与选项留间隔，别边贴边；道具条严格一行横向滑 */
 #zopt{display:flex;flex-wrap:wrap;gap:9px;align-content:flex-start}
@@ -357,7 +387,7 @@ html[data-theme="light"] .zinprow textarea{background:#fff}
 #roleView .empty{color:var(--muted)}
 #roleView .inv .col b{color:var(--fg)}
 #roleView .sect{display:none}
-@media(max-width:600px){.zone.o{height:164px}.zone.i{height:76px}.zone.k{height:70px}.zones{padding:7px}.zone{padding:9px 10px}}
+@media(max-width:600px){.zone.o{height:164px}.zone.i{height:76px}.zone.k{height:78px}.zones{padding:7px}.zone{padding:9px 10px}}
 
 
 .tabs-top{display:flex;gap:4px;margin-left:10px}
@@ -419,7 +449,7 @@ html[data-theme="light"] .checklist label{background:rgba(238,243,250,.7)}
 /* 下半中心 = 75% 高度，严格一排横排按钮 */
 .ls-langs{position:absolute;left:50%;top:75%;transform:translate(-50%,-50%);z-index:1;
   display:flex;flex-wrap:nowrap;justify-content:center;gap:10px;width:min(560px,calc(100% - 24px))}
-.ls-langs button{flex:0 1 auto;min-width:0;padding:11px 14px;border-radius:12px;cursor:pointer;
+.ls-langs button{flex:0 1 auto;min-width:0;min-height:44px;padding:11px 14px;border-radius:12px;cursor:pointer;
   border:1px solid var(--line);background:rgba(17,26,48,.82);color:var(--fg);font-size:12.5px;font-weight:650;
   white-space:nowrap;transition:.18s;backdrop-filter:blur(6px)}
 .ls-langs button:hover,.ls-langs button.on{border-color:var(--accent);color:var(--accent);transform:translateY(-2px)}
@@ -674,20 +704,33 @@ function setMode(m){
 function renderAll(){renderChat();renderRole();renderWrite();renderDrawer()}
 function openDrawer(){renderDrawer();$('#drawer').classList.add('on')}
 function closeDrawer(){$('#drawer').classList.remove('on');$('#chatList').classList.remove('on')}
+function delWs(id){
+  const m=S.mode,arr=S.workspaces[m],i=arr.findIndex(w=>w&&w.id===id);
+  if(i<0)return;
+  if(!confirm('删掉「'+(arr[i].title||'未命名')+'」？里面的记录也会一起没。'))return;
+  arr.splice(i,1);
+  if(S.active[m]===id)S.active[m]=arr[0]?arr[0].id:null;
+  save();closeSetup();renderAll();renderDrawer();status('删掉了');
+}
 function renderDrawer(){
   const m=S.mode,arr=S.workspaces[m],cur=S.active[m];
   if(m==='roleplay'||m==='writing'){
     $('#dList').innerHTML='<div class="covergrid">'+arr.map(w=>
-      `<div class="covercell ${w.id===cur?'on':''}" data-ws="${esc(w.id)}"><div class="ph">${w.cover?`<img src="${esc(w.cover)}" alt="">`:'3:4 封面'}</div><div class="nm">${esc(w.title||'未命名')}</div></div>`).join('')+'</div>'
-      +'<div class="mini" style="margin-top:10px">点封面：角色扮演进管理面板，创作直接切记录点</div>';
-    $('#dList').querySelectorAll('[data-ws]').forEach(e=>e.onclick=()=>{
+      `<div class="covercell ${w.id===cur?'on':''}" data-ws="${esc(w.id)}"><div class="ph">${w.cover?`<img src="${w.cover}" alt="">`:'3:4 封面'}</div><div class="nm">${esc(w.title||'未命名')}</div><button class="ccdel" data-del="${esc(w.id)}" aria-label="删除">×</button></div>`).join('')+'</div>'
+      +'<div class="mini" style="margin-top:10px">点封面进入；点右上角 × 删掉这一局/这一本</div>';
+    $('#dList').querySelectorAll('[data-ws]').forEach(e=>e.onclick=ev=>{
+      if(ev.target.closest('[data-del]'))return;
       S.active[m]=e.dataset.ws;save();closeDrawer();renderAll();
       if(m==='roleplay')openSetup('manage');else status('已切到 '+WS().title);
     });
   }else{
-    $('#dList').innerHTML=arr.map(w=>`<div class="ci ${w.id===cur?'on':''}" data-ws="${esc(w.id)}">${esc(w.title||'未命名')}</div>`).join('');
-    $('#dList').querySelectorAll('[data-ws]').forEach(e=>e.onclick=()=>{S.active.chat=e.dataset.ws;save();closeDrawer();renderChat()});
+    $('#dList').innerHTML=arr.length?arr.map(w=>`<div class="ci ${w.id===cur?'on':''}" data-ws="${esc(w.id)}"><span class="cin">${esc(w.title||'未命名')}</span><button class="zact danger cid" data-del="${esc(w.id)}" aria-label="删除">×</button></div>`).join('')
+      :'<div class="empty">还没有会话，点上面 ＋ 新建</div>';
+    $('#dList').querySelectorAll('[data-ws]').forEach(e=>e.onclick=ev=>{
+      if(ev.target.closest('[data-del]'))return;
+      S.active.chat=e.dataset.ws;save();closeDrawer();renderChat()});
   }
+  $('#dList').querySelectorAll('[data-del]').forEach(b=>b.onclick=ev=>{ev.stopPropagation();delWs(b.dataset.del)});
 }
 $('#drawerBtn').onclick=()=>{if(S.mode==='chat'){renderDrawer();$('#chatList').classList.toggle('on')}else openDrawer()};
 $('#dClose').onclick=closeDrawer;$('#dNew').onclick=newWs;
@@ -728,7 +771,7 @@ let chatBusy=false;
 function renderChat(){
   if(S.mode!=='chat')return;
   const w=WS();
-  $('#chatList').innerHTML=S.workspaces.chat.map(c=>`<div class="ci ${c.id===w.id?'on':''}" data-c="${esc(c.id)}">${esc(c.title||'未命名')}</div>`).join('');
+  $('#chatList').innerHTML=S.workspaces.chat.map(c=>`<div class="ci ${c.id===w.id?'on':''}" data-c="${esc(c.id)}"><span class="cin">${esc(c.title||'未命名')}</span></div>`).join('');
   $('#chatList').querySelectorAll('[data-c]').forEach(e=>e.onclick=()=>{S.active.chat=e.dataset.c;save();renderChat();$('#chatList').classList.remove('on')});
   const h=w.history||[];
   if(!h.length){
@@ -1537,7 +1580,7 @@ function renderProvider(){
    '<div class="mini">选一个现成的，或自己填地址。</div><div class="chips" style="margin-bottom:10px">'+
    e.presets.filter(([id])=>id!=='site').map(([id,l])=>'<button class="chip '+(e.providerId===id?'on':'')+'" data-preset="'+esc(id)+'">'+esc(l)+'</button>').join('')+'</div>'+
    '<label>① 接口地址</label><input type="text" id="p_base" value="'+esc(S.cfg.base||'')+'" placeholder="https://…" spellcheck="false">'+
-   '<label>② 钥匙</label><div class="keywrap"><input type="password" id="p_key" value="'+esc(S.cfg.key||'')+'" placeholder="sk-…"><button class="zact" id="p_eye" style="position:absolute;right:6px;top:6px">显示</button></div>'+
+   '<label>② 钥匙</label><div class="keywrap"><input type="password" id="p_key" value="'+esc(S.cfg.key||'')+'" placeholder="sk-…"><button class="zact" id="p_eye" style="position:absolute;right:6px;top:50%;transform:translateY(-50%)">显示</button></div>'+
    '<label>③ 模型名</label><input type="text" id="p_model" value="'+esc(S.cfg.model||'')+'" placeholder="例如 gpt-4o-mini" spellcheck="false">'+
    (e.models.length?'<select id="p_models"><option value="">— 拉到的模型，点一下填进去 —</option>'+e.models.map(m=>'<option value="'+esc(m)+'">'+esc(m)+'</option>').join('')+'</select>':'')+
    '<div class="btns"><button class="btn ghost" id="p_pull">自动拉取模型</button><button class="btn ghost" id="p_test">测试连接</button></div>'+
