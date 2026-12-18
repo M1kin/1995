@@ -36,7 +36,7 @@ export async function onRequest(context) {
       return runProbe(c, probeBodyFor(c.model), ms, ac);
     });
     let winner = null;
-    try { winner = await Promise.any(tasks); } catch (e) { /* 全挂了就降级 */ }
+    try { winner = await firstFulfilled(tasks); } catch (e) { /* 全挂了就降级 */ }
     acs.forEach((a) => a.abort());
 
     if (!winner) return legacy(body, env, defaultBase, cors, 'race-fallback');
@@ -126,6 +126,18 @@ async function runProbe(c, body, ms, ac) {
     if (!o || o.error) throw new Error('probe bad body');
     return c;
   } finally { clearTimeout(timer); }
+}
+
+/* 不依赖运行时是否支持 Promise.any */
+function firstFulfilled(list) {
+  return new Promise((resolve, reject) => {
+    if (!list.length) return reject(new Error('no candidates'));
+    let left = list.length;
+    list.forEach((p) => p.then(
+      (v) => resolve(v),
+      () => { if (--left === 0) reject(new Error('all probes failed')); }
+    ));
+  });
 }
 
 function makeProbe(body, model, maxTok) {
