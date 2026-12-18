@@ -731,10 +731,10 @@ async function chatSend(){
   w.history.push({role:'user',content:t});touch(w);renderChat();$('#cinput').value='';
   const msgs=[];
   if(S.cfg.system)msgs.push(sysMsg(S.cfg.system));
-  msgs.push(...w.history.slice(0,-1).slice(-20).map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content})));
+  msgs.push(...w.history.slice(-20).map(m=>({role:m.role==='assistant'?'assistant':'user',content:m.content})));
   chatBusy=true;$('#csend').textContent='■';status('正在想… 点 ■ 停','busy');
   let full='';
-  try{full=await chat(msgs,{onDelta:d=>appendDelta(d,false)});
+  try{full=await chat(msgs,{onDelta:d=>appendDelta(d,false),injectDocs:true});
     appendDelta('',true);w.history[w.history.length-1].content=full;touch(w);renderChat();status('就绪');
   }catch(e){
     toast(friendly(e));const l=w.history[w.history.length-1];
@@ -1389,6 +1389,27 @@ chat=async function(msgs,opt){
   if(sk&&sk.text&&sk.text.trim())bits.push('【技能 · '+sk.name+'】\n'+sk.text.trim());
   const mem=Object.entries(e.memory||{});
   if(mem.length)bits.push('【记忆】\n'+mem.map(([k,v])=>k+'：'+v).join('\n'));
+  /* 资料文件夹：卡片名命中当前这句话才带，4000 字封顶，不污染结构化请求 */
+  if(opt&&opt.injectDocs){
+    const um=[...msgs].reverse().find(m=>m.role==='user'),txt=String(um?.content||'').toLowerCase();
+    let used=0,docs=[];
+    (e.folders||[]).forEach(f=>(f.cards||[]).forEach(c=>{
+      const body=String(c.text||'').trim();if(!body)return;
+      const nm=String(c.name||'').trim();
+      const keys=[];
+      nm.split(/[^\u4e00-\u9fa5A-Za-z0-9]+/).filter(Boolean).forEach(sg=>{
+        if(/^[\u4e00-\u9fa5]+$/.test(sg)){
+          if(sg.length===1)keys.push(sg);
+          for(let i=0;i+2<=sg.length;i++)keys.push(sg.slice(i,i+2));
+        }else if(sg.length>=2)keys.push(sg.toLowerCase());
+      });
+      const hit=(nm&&txt.includes(nm.toLowerCase()))||keys.some(k=>txt.includes(k.toLowerCase()));
+      if(!hit||used>=4000)return;
+      const room=4000-used,part=body.slice(0,room);used+=part.length;
+      docs.push('【'+(f.name||'资料')+' · '+(nm||'未命名')+'】\n'+part);
+    }));
+    if(docs.length)bits.push('【资料 · 命中设定】\n'+docs.join('\n\n'));
+  }
   if(bits.length)msgs=[{role:'system',content:bits.join('\n\n')},...msgs];
   return _chat0(msgs,opt);
 };
@@ -1559,7 +1580,7 @@ function renderWorldLib(){
 let curFolder=0;
 function renderFolder(){
   const e=ext(),fs=e.folders||[];if(curFolder>=fs.length)curFolder=0;
-  $('#gFolder').innerHTML='<div class="mini">默认给了几个文件夹：一人一卡、一事一卡、一场景一卡……</div>'+
+  $('#gFolder').innerHTML='<div class="mini">默认给了几个文件夹：一人一卡、一事一卡、一场景一卡……<br>卡片名出现在你发的话里，内容才会带给 AI。</div>'+
    '<div class="chips">'+fs.map((f,i)=>'<button class="chip '+(i===curFolder?'on':'')+'" data-fd="'+i+'">'+esc(f.name)+'</button>').join('')+'</div>'+
    '<div class="kv" style="margin-top:10px"><input type="text" id="fd_new" placeholder="新文件夹名"><button class="zact" id="fd_add">＋ 建</button></div>'+
    (()=>{const f=fs[curFolder];if(!f)return '';
