@@ -290,6 +290,25 @@ html[data-theme="light"] .wbox{background:rgba(238,243,250,.7)}
 .rgroup>summary::after{width:10px;font-size:14px}
 .zact.sel{color:var(--accent);border-color:var(--accent);flex:none;min-width:24px}
 .fcard .zact.sel{margin-right:6px}
+/* ===== 右抽屉：首页入口 → 一页一页 ===== */
+.setpanel .phead{gap:6px}
+#setTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.setnav{display:flex;flex-direction:column;gap:8px;margin:8px 0 18px}
+.navrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;
+  background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:11px 12px;
+  color:var(--fg);font-size:13px;font-weight:650;transition:.16s}
+.navrow:hover{border-color:var(--accent);transform:translateX(2px)}
+.navrow .ni{width:26px;height:26px;border-radius:8px;background:rgba(94,234,212,.13);
+  color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:13px;flex:none}
+.navrow .nt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.navrow .na{color:var(--muted);font-size:17px;flex:none;line-height:1}
+/* 首页之外：所有分组先收起，只显示被点开的那一页 */
+.setpanel #rBody>.rgroup{display:none}
+.setpanel.sub #setHome,.setpanel.sub #setFoot{display:none}
+.setpanel.sub #rBody>.rgroup.on{display:block;margin-top:0;border-bottom:0}
+.setpanel.sub .rgroup.on>summary{display:none}
+.setpanel.sub .rgroup.on>.gbody{padding:4px 2px 28px}
+
 /* ===== UI 美观度走查修复 ===== */
 .hero2 .col .badge,.zcard .badge{align-self:flex-start;display:inline-block;max-width:100%}
 .dock{scrollbar-width:none;padding-right:4px}
@@ -497,9 +516,9 @@ html[data-theme="light"] .checklist label{background:rgba(238,243,250,.7)}
  <div class="zbody" id="modeList"></div></div>
 <!-- 右抽屉 -->
 <div class="sheet-mask" id="setMask" style="display:none;z-index:68"></div>
-<div class="setpanel" id="setPanel"><div class="phead"><span>全部设置</span><button class="ico" id="setClose">✕</button></div>
+<div class="setpanel" id="setPanel"><div class="phead"><button class="ico" id="setBack" style="display:none">‹</button><span id="setTitle">全部设置</span><button class="ico" id="setClose">✕</button></div>
  <div class="pbody" id="rBody">
-  <p class="lead">想调的都在这边。改完自动留着。</p>
+  <div id="setHome"><p class="lead">想调的都在这边。改完自动留着。</p><div class="setnav" id="setNav"></div></div>
   <details class="rgroup"><summary><span>语言</span> <span class="mini" data-nt id="langNow"></span></summary><div class="gbody" id="gLang"></div></details>
   <details class="rgroup" open><summary>模型供应商</summary><div class="gbody" id="gProvider"></div></details>
   <details class="rgroup"><summary>提示词 · 三个功能分开设</summary><div class="gbody" id="gPrompt"></div></details>
@@ -519,8 +538,8 @@ html[data-theme="light"] .checklist label{background:rgba(238,243,250,.7)}
 <b>【创作】</b>悬浮 AI 键的六个动作都带「根据技能要求、世界观、世界书、角色、所有资料，进行该动作」；只输出正文、标题或大纲，不解释、不复述指令、不加引号包裹；润色/改写只替换末尾片段，大纲不污染正文。
 <b>【降级】</b>标点解析不到就保留上一批选项与道具、正文照显；请求失败不清空、不空白。</div>
    <div class="btns" style="margin-top:8px"><button class="btn ghost" id="copyRule">复制规矩</button></div></div></details>
-  <div class="tail">东西只留在这台设备上，换设备用「导出 / 导入」搬。<br>钥匙不会进任何导出包。</div>
-  <button class="btn warn" id="wipe">清掉这台设备上的记录</button>
+  <div id="setFoot"><div class="tail">东西只留在这台设备上，换设备用「导出 / 导入」搬。<br>钥匙不会进任何导出包。</div>
+  <button class="btn warn" id="wipe">清掉这台设备上的记录</button></div>
  </div></div>
 <div id="legacy" style="display:none">
  <input type="text" id="f_base"><input type="password" id="f_key"><input type="text" id="f_model">
@@ -1393,7 +1412,11 @@ chat=async function(msgs,opt){
 const MODES=[['chat','聊天','💬','随便聊聊，问点什么'],['roleplay','角色扮演','✿','开一局互动故事'],['writing','创作','✎','写点东西，慢慢改']];
 function syncTabs(){
   $('#barTabs').innerHTML=MODES.map(([id,l])=>'<button data-tab="'+id+'" class="'+(S.mode===id?'on':'')+'">'+l+'</button>').join('');
-  $('#barTabs').querySelectorAll('[data-tab]').forEach(e=>e.onclick=()=>{setMode(e.dataset.tab);syncTabs()});
+  $('#barTabs').querySelectorAll('[data-tab]').forEach(e=>e.onclick=()=>{
+    const changed=S.mode!==e.dataset.tab;
+    setMode(e.dataset.tab);syncTabs();
+    if(changed)openDrawer();
+  });
 }
 function showLangSplash(){
   const e=ext(),cur=e.lang||'zh-CN';
@@ -1412,8 +1435,51 @@ function showModeSplash(){
     $('#modeSplash').style.display='none';setMode(e.dataset.ms);syncTabs();
     renderAll();openDrawer();});
 }
+/* ===== 右抽屉分页：首页入口 → 点一项进一页，返回回上一页 ===== */
+const NAVICON=['🌐','⚡','✎','✦','◈','☺','▤','▣','◷','✐','⇄','⚙'];
+const pageGroups=()=>[...document.querySelectorAll('#rBody > .rgroup')];
+let PAGE_ZH=[];   /* 分组标题的简体原文，多语言靠它复位 */
+function pageTitle(g){
+  const sm=g.querySelector('summary');if(!sm)return '';
+  const n=[...sm.childNodes].find(x=>x.nodeType===3&&x.nodeValue.trim())||sm.querySelector('span');
+  return String((n&&(n.nodeValue||n.textContent))||'').trim();
+}
+function buildNav(){
+  const nav=$('#setNav');if(!nav)return;
+  if(!PAGE_ZH.length)PAGE_ZH=pageGroups().map(pageTitle);
+  nav.innerHTML=pageGroups().map((g,i)=>'<button class="navrow" data-go="'+i+'"><span class="ni" data-nt>'+(NAVICON[i]||'·')+'</span><span class="nt">'+esc(PAGE_ZH[i]||pageTitle(g))+'</span><span class="na" data-nt>›</span></button>').join('');
+  nav.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>goPage(+b.dataset.go));
+}
+function goPage(i){
+  const gs=pageGroups(),g=gs[i];if(!g)return;
+  gs.forEach((x,j)=>{x.classList.toggle('on',j===i);x.open=(j===i)});
+  $('#setPanel').classList.add('sub');
+  $('#setBack').style.display='flex';
+  const t=$('#setTitle'),zh=PAGE_ZH[i]||pageTitle(g);
+  if(t.firstChild)t.firstChild._zh=zh;
+  t.textContent=zh;
+  renderRight();
+  try{$('#rBody').scrollTop=0}catch(e){}
+  /* 让多语言把这一页新渲染的内容也翻好 */
+  applyI18n();
+}
+function backHome(){
+  const p=$('#setPanel');p.classList.remove('sub');
+  pageGroups().forEach(g=>{g.classList.remove('on');g.open=false});
+  $('#setBack').style.display='none';
+  const t=$('#setTitle');if(t.firstChild)t.firstChild._zh='全部设置';t.textContent='全部设置';
+  buildNav();applyI18n();
+  try{$('#rBody').scrollTop=0}catch(e){}
+}
+$('#setBack').onclick=backHome;
+const _closeSet0=closeSet;
+closeSet=function(){_closeSet0();backHome()};
+$('#setClose').onclick=closeSet;$('#setMask').onclick=closeSet;
+/* 剧情库入口：直接跳到「游戏剧情回顾」那一页 */
+function openStoryPage(){openRight();const i=pageGroups().findIndex(g=>pageTitle(g).indexOf('剧情')>=0);goPage(i>=0?i:8)}
+
 /* 右抽屉开关与左抽屉互斥 */
-function openRight(){$('#setPanel').classList.add('on');$('#setMask').style.display='block';closeDrawer();renderRight()}
+function openRight(){$('#setPanel').classList.add('on');$('#setMask').style.display='block';closeDrawer();renderRight();backHome()}
 $('#setBtn').onclick=openRight;
 /* 左抽屉：三个模式都开同一个条目侧栏 */
 $('#drawerBtn').onclick=()=>{renderAll();$('#drawer').classList.add('on');$('#chatList').classList.remove('on')};
@@ -1731,7 +1797,7 @@ renderRole=function(){
   bind('tGen',()=>{generateOptions();generateActions()});
   bind('tRefresh',()=>{generateOptions();generateActions();suggestItems()});
   bind('tItems',suggestItems);
-  bind('tStory',()=>{openRight();const d=$('#gStory')?.closest('details');if(d){d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'})}});
+  bind('tStory',openStoryPage);
   bind('tFile',()=>openSetup('manage'));
   bind('dSend',sendRole);
   const zi=document.getElementById('zinp');
@@ -1751,7 +1817,7 @@ renderRole=function(){
   window.addEventListener('resize',fit);window.addEventListener('orientationchange',fit);
   fit();
 })();
-ext();v2save();
+ext();v2save();buildNav();
 /* 开箱即用：默认走同源通道，界面上不出现这个选项；
    使用者在 ⚙ 填了自己的地址后，就一直用他自己的。 */
 (function(){
