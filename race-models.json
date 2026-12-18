@@ -1,0 +1,97 @@
+{
+  "race": true,
+  "pick": "first-token",
+  "probeMaxTokens": 1,
+  "upstreams": [
+    {
+      "id": "nvidia",
+      "base": "https://integrate.api.nvidia.com/v1",
+      "keyEnv": "NVIDIA_API_KEY"
+    },
+    {
+      "id": "zhipu",
+      "base": "https://open.bigmodel.cn/api/paas/v4",
+      "keyEnv": "ZHIPU_API_KEY"
+    }
+  ],
+  "models": [
+    {
+      "id": "GLM-4-Flash-250414",
+      "upstream": "zhipu",
+      "label": "智谱 Flash 文本",
+      "enabled": true
+    },
+    {
+      "id": "GLM-Z1-Flash",
+      "upstream": "zhipu",
+      "label": "智谱 Z1 推理",
+      "enabled": false
+    },
+    {
+      "id": "GLM-4.6V-Flash",
+      "upstream": "zhipu",
+      "label": "GLM-4.6V-Flash",
+      "enabled": true
+    },
+    {
+      "id": "poolside/laguna-xs-2.1",
+      "upstream": "nvidia",
+      "label": "poolside/laguna-xs-2.1",
+      "enabled": true
+    },
+    {
+      "id": "minimaxai/minimax-m3.1-flash",
+      "upstream": "nvidia",
+      "label": "minimaxai/minimax-m3.1-flash",
+      "enabled": true
+    },
+    {
+      "id": "moonshotai/kimi-k3.1-pro",
+      "upstream": "nvidia",
+      "label": "moonshotai/kimi-k3.1-pro",
+      "enabled": true
+    },
+    {
+      "id": "nvidia/cosmos-reason2-8b",
+      "upstream": "nvidia",
+      "label": "nvidia/cosmos-reason2-8b",
+      "enabled": true
+    },
+    {
+      "id": "nvidia/nemotron-3.5-bolt-e4b",
+      "upstream": "nvidia",
+      "label": "nvidia/nemotron-3.5-bolt-e4b",
+      "enabled": true
+    },
+    {
+      "id": "nvidia/nemotron-3.5-decision-8b",
+      "upstream": "nvidia",
+      "label": "nvidia/nemotron-3.5-decision-8b",
+      "enabled": true
+    },
+    {
+      "id": "nvidia/nvclip",
+      "upstream": "nvidia",
+      "label": "nvidia/nvclip",
+      "enabled": true
+    },
+    {
+      "id": "nvidia/riva-translate-4b-instruct-v2",
+      "upstream": "nvidia",
+      "label": "nvidia/riva-translate-4b-instruct-v2",
+      "enabled": true
+    },
+    {
+      "id": "stepfun-ai/step-5-preview",
+      "upstream": "nvidia",
+      "label": "stepfun-ai/step-5-preview",
+      "enabled": true
+    },
+    {
+      "id": "thinkingmachines/inkling-2-small",
+      "upstream": "nvidia",
+      "label": "thinkingmachines/inkling-2-small",
+      "enabled": true
+    }
+  ]
+}
