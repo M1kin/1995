@@ -1328,6 +1328,11 @@ function defExt(){return {presets:PRESETS,providerId:'custom',models:[],
   checks:Object.fromEntries(PACK_ITEMS.map(([k])=>[k,true])),packName:'zport-全量包',lang:'zh-CN'}}
 function ext(){if(!S.ext||typeof S.ext!=='object')S.ext=defExt();
   const d=defExt();for(const k of Object.keys(d))if(S.ext[k]===undefined)S.ext[k]=d[k];
+  /* 升级迁移：预设以内置清单为准，旧本机数据/旧导入包不会把新通道盖掉；
+     旧包里自定义加过的预设按 id 补回来。 */
+  const base=PRESETS.map(x=>x.slice()),old=Array.isArray(S.ext.presets)?S.ext.presets:[];
+  old.forEach(x=>{if(Array.isArray(x)&&x[0]&&!base.some(b=>b[0]===x[0]))base.push(x.slice())});
+  S.ext.presets=base;
   return S.ext}
 function v2save(){ext();save()}
 
