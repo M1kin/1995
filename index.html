@@ -307,10 +307,16 @@ html[data-theme="light"] .wbox{background:rgba(238,243,250,.7)}
 .zones{gap:8px;padding:9px 10px calc(env(safe-area-inset-bottom) + 9px)}
 .zone{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 2px 12px rgba(0,0,0,.06)}
 .zone.m{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.zone.o{height:104px;flex:none;overflow-y:auto}
-.zone.i{height:98px;flex:none}
-.zone.k{height:126px;flex:none;overflow-y:auto}
+.zone.o{height:176px;flex:none;overflow-y:auto}
+.zone.i{height:78px;flex:none}
+.zone.k{height:72px;flex:none}
 .zbody{min-height:0}
+/* 选项与选项留间隔，别边贴边；道具条严格一行横向滑 */
+#zopt{display:flex;flex-wrap:wrap;gap:9px;align-content:flex-start}
+#zbag{display:flex;flex-wrap:nowrap;gap:9px;align-items:center;overflow-x:auto;scrollbar-width:none}
+#zbag::-webkit-scrollbar{display:none}
+#zopt .opt,#zbag .opt{margin:0;flex:0 0 auto}
+#zopt .empty,#zbag .empty{flex:1 1 100%}
 .zlabel{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.05em;margin-bottom:8px}
 .zlabel::before{content:'';width:3px;height:12px;border-radius:2px;background:var(--accent);flex:none}
 .zdot{width:6px;height:6px;border-radius:50%;background:var(--skin-accent);box-shadow:0 0 8px var(--skin-accent);flex:none}
@@ -318,8 +324,9 @@ html[data-theme="light"] .wbox{background:rgba(238,243,250,.7)}
 .ztools::-webkit-scrollbar{display:none}
 .ztools button{flex:none;font-size:10.5px;color:var(--muted);background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:3px 8px;white-space:nowrap}
 .ztools button:hover{color:var(--accent);border-color:var(--accent)}
-.zinprow{display:flex;gap:8px;align-items:stretch;height:52px}
-.zinprow textarea{flex:1;min-width:0;height:100%;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13px;resize:none;outline:none;color:var(--fg)}
+.zinprow{display:flex;gap:8px;align-items:stretch;height:36px}
+.zinprow textarea{flex:1;min-width:0;height:100%;border:1px solid var(--line);background:var(--soft);border-radius:10px;padding:8px 10px;font-size:13px;line-height:20px;resize:none;outline:none;color:var(--fg);white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.zinprow textarea::-webkit-scrollbar{display:none}
 html[data-theme="light"] .zinprow textarea{background:#fff}
 .zinprow textarea:focus{border-color:var(--accent)}
 .zsend{flex:none;width:62px;border:0;border-radius:10px;background:linear-gradient(100deg,var(--accent2),var(--accent));color:#06121f;font-size:12.5px;font-weight:750}
@@ -331,7 +338,7 @@ html[data-theme="light"] .zinprow textarea{background:#fff}
 #roleView .empty{color:var(--muted)}
 #roleView .inv .col b{color:var(--fg)}
 #roleView .sect{display:none}
-@media(max-width:600px){.zone.k{height:104px}.zone.o{height:96px}.zones{padding:7px}.zone{padding:9px 10px}}
+@media(max-width:600px){.zone.o{height:164px}.zone.i{height:76px}.zone.k{height:70px}.zones{padding:7px}.zone{padding:9px 10px}}
 
 
 .tabs-top{display:flex;gap:4px;margin-left:10px}
@@ -463,7 +470,7 @@ html[data-theme="light"] .checklist label{background:rgba(238,243,250,.7)}
   <div class="view" id="roleView"><div class="zones">
     <div class="zone m"><div class="zlabel">剧情：<span class="zdot"></span><span class="ztools" id="ztools"></span></div><div class="zbody" id="zmsg"></div></div>
     <div class="zone o"><div class="zlabel">选项区：</div><div class="zbody" id="zopt"></div></div>
-    <div class="zone i"><div class="zlabel">文本输入：</div><div class="zinprow"><textarea id="zinp" placeholder="写点什么，或点上方选项"></textarea><button class="zsend" id="dSend">发送</button></div></div>
+    <div class="zone i"><div class="zlabel">文本输入：</div><div class="zinprow"><textarea id="zinp" wrap="off" placeholder="写点什么，或点上方选项"></textarea><button class="zsend" id="dSend">发送</button></div></div>
     <div class="zone k"><div class="zlabel">道具：</div><div class="zbody" id="zbag"></div></div>
     <div class="dock" id="dock" style="display:none"></div></div></div>
   <div class="view" id="writeView">
@@ -1727,6 +1734,8 @@ renderRole=function(){
   bind('tStory',()=>{openRight();const d=$('#gStory')?.closest('details');if(d){d.open=true;d.scrollIntoView({block:'start',behavior:'smooth'})}});
   bind('tFile',()=>openSetup('manage'));
   bind('dSend',sendRole);
+  const zi=document.getElementById('zinp');
+  if(zi&&!zi._enter)zi._enter=zi.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendRole()}});
 };
 
 /* ---------- 启动 ---------- */
