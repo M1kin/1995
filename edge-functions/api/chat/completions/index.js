@@ -16,7 +16,7 @@ export async function onRequest(context) {
     let body = await request.text();
     /* 控制台的 MODEL 作默认；网页 ③ 填了模型名就以网页为准 */
     if (env.MODEL) {
-      try { const o = JSON.parse(body); if (!o.model) { o.model = env.MODEL; body = JSON.stringify(o); } } catch (e) {}
+      try { const o = JSON.parse(body); if (!o.model || o.model === 'auto') { o.model = env.MODEL || 'auto'; body = JSON.stringify(o); } } catch (e) {}
     }
     const r = await fetch(base + '/chat/completions', {
       method: 'POST',
